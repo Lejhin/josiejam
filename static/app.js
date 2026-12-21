@@ -30,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const playerTonearm = document.getElementById("playerTonearm");
   const playerDeck = document.querySelector(".player-deck");
   const openLid = document.querySelector(".open-lid");
+  const nextSongButton = document.getElementById("nextSongButton");
   const playerDeckWidth = () => playerTonearm.parentElement.clientWidth;
   const fullscreenButton = document.getElementById("fullscreenButton");
   const turntable = document.getElementById("turntable");
@@ -283,6 +284,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     playerDeck.classList.add("scanning-mode");
+    nextSongButton.disabled = true;
     openLid.classList.add("open");
     reader.classList.add("visible");
     try {
@@ -291,17 +293,24 @@ document.addEventListener("DOMContentLoaded", () => {
       if (readerBounds.width < 80 || readerBounds.height < 60) {
         throw new Error("Kamerafenster ist zu klein");
       }
-      scanner = new Html5Qrcode("reader", {
-        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE]
-      });
+      scanner = new Html5Qrcode("reader");
       scanning = true;
-      await scanner.start({facingMode: "environment"}, {fps: 10},
+      await scanner.start({
+        facingMode: "environment",
+        width: {ideal: 1920},
+        height: {ideal: 1080}
+      }, {
+        fps: 10,
+        qrbox: {width: 240, height: 240}
+      },
         async text => {
           if (!scanning) return;
+          if (!/^https?:\/\/open\.spotify\.com\/(track|episode)\/[A-Za-z0-9]+(?:\?[^\s]*)?$/.test(text)) return;
           scanning = false;
           await scanner.stop();
           reader.classList.remove("visible");
           playerDeck.classList.remove("scanning-mode");
+          nextSongButton.disabled = false;
           openLid.classList.remove("open");
           if (navigator.vibrate) navigator.vibrate(80);
           await play(text);
@@ -312,6 +321,13 @@ document.addEventListener("DOMContentLoaded", () => {
         await scanner.stop().catch(() => {});
         return;
       }
+      try {
+        const cameraTrack = reader.querySelector("video")?.srcObject?.getVideoTracks?.()[0];
+        const focusModes = cameraTrack?.getCapabilities?.().focusMode;
+        if (focusModes?.includes("continuous")) {
+          await cameraTrack.applyConstraints({advanced: [{focusMode: "continuous"}]});
+        }
+      } catch {}
       // Camera permission may interrupt the original gesture; request fullscreen
       // once the camera is active, before scanning begins.
       if (!scanningFromPlayer && !document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -325,6 +341,7 @@ document.addEventListener("DOMContentLoaded", () => {
       scanning = false;
       hideLoading();
       playerDeck.classList.remove("scanning-mode");
+      nextSongButton.disabled = false;
       openLid.classList.remove("open");
       reader.classList.remove("visible");
       showAppCard(scanningFromPlayer ? playCard : scanCard);
@@ -335,7 +352,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   scanButton?.addEventListener("click", startScan);
-  document.getElementById("nextSongButton").addEventListener("click", () => {
+  nextSongButton.addEventListener("click", () => {
     ensurePlayerFullscreen();
     startScan();
   });
@@ -366,6 +383,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (scanner) await scanner.stop().catch(() => {});
     reader.classList.remove("visible");
     playerDeck.classList.remove("scanning-mode");
+    nextSongButton.disabled = false;
     openLid.classList.remove("open");
     const returnToPlayer = scanningFromPlayer;
     scanningFromPlayer = false;

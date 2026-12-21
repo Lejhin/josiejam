@@ -198,6 +198,7 @@ input::placeholder{color:#87948a}
   height:100%;
   object-fit:fill;
   opacity:0;
+  transition:opacity .35s ease;
   pointer-events:none;
 }
 .turntable-template{
@@ -288,7 +289,8 @@ input::placeholder{color:#87948a}
   transition:opacity .35s ease;
   clip-path:polygon(2% 1%,98% 1%,100% 94%,97% 99%,3% 99%,0 94%);
 }
-.open-lid #reader video{width:100%!important;height:100%!important;object-fit:cover}
+.open-lid #reader video{width:100%!important;height:100%!important;object-fit:cover;background:transparent}
+.open-lid #reader #qr-shaded-region{display:none!important}
 .open-lid #reader::before{
   content:"";
   position:absolute;
@@ -326,7 +328,6 @@ input::placeholder{color:#87948a}
 .player-deck.scanning-mode .deck-only-template{opacity:1}
 .player-deck.scanning-mode .open-case-lid,
 .player-deck.scanning-mode .open-lid #reader.visible{opacity:1}
-.player-deck.scanning-mode~.next-button{display:none}
 .player-deck.scanning-mode~.player-actions{pointer-events:none}
 .player-deck.scanning-mode~.player-actions .exit-player{pointer-events:auto}
 .player-deck.scanning-mode~.player-actions .fullscreen-resume{display:none}
