@@ -43,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentLink = "";
   let playbackPlaying = false;
   let needleDrag = null;
+  let needleFrame = 0;
   const showCard = card => {
     const active = stageCards.find(item => !item.classList.contains("hidden"));
     if (active === card) return;
@@ -186,6 +187,9 @@ document.addEventListener("DOMContentLoaded", () => {
     needleDrag = {
       pointerId: event.pointerId,
       startX: event.clientX,
+      currentX: event.clientX,
+      deckWidth: playerDeckWidth(),
+      angle: playbackPlaying ? 60 : 0,
       startAngle: playbackPlaying ? 60 : 0
     };
     playerTonearm.setPointerCapture(event.pointerId);
@@ -193,15 +197,28 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   playerTonearm.addEventListener("pointermove", event => {
     if (!needleDrag || event.pointerId !== needleDrag.pointerId) return;
-    const sensitivity = 60 / Math.max(100, playerDeckWidth() * 0.42);
-    const angle = Math.max(0, Math.min(60, needleDrag.startAngle - (event.clientX - needleDrag.startX) * sensitivity));
-    playerTonearm.style.setProperty("--needle-angle", `${angle}deg`);
-    playerTonearm.setAttribute("aria-valuenow", String(Math.round(angle / 60 * 100)));
+    needleDrag.currentX = event.clientX;
+    if (needleFrame) return;
+    needleFrame = requestAnimationFrame(() => {
+      needleFrame = 0;
+      if (!needleDrag) return;
+      const sensitivity = 60 / Math.max(100, needleDrag.deckWidth * 0.42);
+      needleDrag.angle = Math.max(0, Math.min(60,
+        needleDrag.startAngle - (needleDrag.currentX - needleDrag.startX) * sensitivity));
+      playerTonearm.style.setProperty("--needle-angle", `${needleDrag.angle}deg`);
+      playerTonearm.setAttribute("aria-valuenow", String(Math.round(needleDrag.angle / 60 * 100)));
+    });
   });
   const finishNeedleDrag = async (event, cancelled = false) => {
     if (!needleDrag || event.pointerId !== needleDrag.pointerId) return;
-    const angle = playerTonearm.style.getPropertyValue("--needle-angle");
-    const targetPlaying = cancelled ? playbackPlaying : (angle ? parseFloat(angle) >= 30 : playbackPlaying);
+    if (needleFrame) {
+      cancelAnimationFrame(needleFrame);
+      needleFrame = 0;
+    }
+    const sensitivity = 60 / Math.max(100, needleDrag.deckWidth * 0.42);
+    const angle = Math.max(0, Math.min(60,
+      needleDrag.startAngle - (needleDrag.currentX - needleDrag.startX) * sensitivity));
+    const targetPlaying = cancelled ? playbackPlaying : angle >= 30;
     needleDrag = null;
     if (playerTonearm.hasPointerCapture(event.pointerId)) playerTonearm.releasePointerCapture(event.pointerId);
     await setPlayback(targetPlaying);
@@ -255,21 +272,6 @@ document.addEventListener("DOMContentLoaded", () => {
       showLoading("Kamera wird geöffnet…");
     }
     turntable.classList.add("arming");
-    try {
-      const response = await fetch("/devices");
-      const state = await response.json();
-      if (!state.ok) {
-        hideLoading();
-        turntable.classList.remove("arming");
-        message(state.message || "Kein aktives Spotify-Gerät gefunden.", true);
-        return;
-      }
-    } catch {
-      hideLoading();
-      turntable.classList.remove("arming");
-      message("Spotify-Gerät konnte nicht geprüft werden.", true);
-      return;
-    }
     if (!window.Html5Qrcode) {
       hideLoading();
       scanningFromPlayer = false;

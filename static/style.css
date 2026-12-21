@@ -220,6 +220,7 @@ input::placeholder{color:#87948a}
   transition:transform .85s cubic-bezier(.2,.8,.2,1),scale .14s ease;
   transform-origin:50% 24%;
   touch-action:none;
+  will-change:transform;
   cursor:grab;
   user-select:none;
 }
