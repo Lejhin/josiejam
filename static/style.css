@@ -189,29 +189,50 @@ input::placeholder{color:#87948a}
   width:min(360px,100%);
   margin:12px auto 24px;
 }
-.player-deck{width:min(360px,100%);margin:8px auto 24px}
+.player-deck{width:min(360px,100%);aspect-ratio:3/4;flex:0 0 auto;margin:8px auto 24px;isolation:isolate}
+.deck-only-template{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  width:100%;
+  height:100%;
+  object-fit:fill;
+  opacity:0;
+  pointer-events:none;
+}
 .turntable-template{
   display:block;
   width:100%;
-  height:auto;
+  height:100%;
+  object-fit:contain;
   border-radius:0;
   box-shadow:none;
+  transition:opacity .35s ease;
 }
 .start-scan-button{display:block;width:auto;min-width:76px;margin:0 auto 4px;padding:9px 20px}
 .player-disc{
   position:absolute;
+  z-index:2;
   left:13%;
   top:52%;
   width:48%;
   height:auto;
   transform-origin:center;
   pointer-events:none;
+  transition:opacity .35s ease;
 }
 .player-disc.spinning{animation:spin 6s linear infinite}
 .player-disc.spinning.paused{animation-play-state:paused}
+.player-disc.disc-enter{animation:disc-arrive .72s cubic-bezier(.2,.8,.25,1) both}
+@keyframes disc-arrive{
+  from{translate:-115vw 0;rotate:-100deg;opacity:.2}
+  to{translate:0 0;rotate:0deg;opacity:1}
+}
+.start-scan-button{transition:opacity .18s ease,transform .18s ease}
+.start-scan-button.fading{opacity:0;transform:translateY(5px);pointer-events:none}
 .player-tonearm{
   position:absolute;
-  z-index:2;
+  z-index:3;
   left:43%;
   top:49%;
   width:52%;
@@ -221,9 +242,94 @@ input::placeholder{color:#87948a}
   transform-origin:50% 24%;
   touch-action:none;
   will-change:transform;
+  transition:opacity .35s ease,transform .85s cubic-bezier(.2,.8,.2,1),scale .14s ease;
   cursor:grab;
   user-select:none;
 }
+.open-lid{
+  position:absolute;
+  z-index:6;
+  left:0;
+  top:0;
+  width:100%;
+  height:47.75%;
+  transform:none;
+  transition:none;
+  overflow:hidden;
+  pointer-events:none;
+}
+.open-case-lid{
+  position:absolute;
+  z-index:2;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  opacity:0;
+  transition:opacity .35s ease;
+}
+.open-lid #reader{
+  position:absolute;
+  z-index:1;
+  left:12%;
+  top:28%;
+  width:76%;
+  height:58%;
+  min-height:0;
+  display:block!important;
+  margin:0;
+  overflow:hidden;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  opacity:0;
+  transform:none;
+  transition:opacity .35s ease;
+  clip-path:polygon(2% 1%,98% 1%,100% 94%,97% 99%,3% 99%,0 94%);
+}
+.open-lid #reader video{width:100%!important;height:100%!important;object-fit:cover}
+.open-lid #reader::before{
+  content:"";
+  position:absolute;
+  z-index:5;
+  inset:8%;
+  pointer-events:none;
+  background:
+    linear-gradient(#fff 0 0) left top/20px 3px,
+    linear-gradient(#fff 0 0) left top/3px 20px,
+    linear-gradient(#fff 0 0) right top/20px 3px,
+    linear-gradient(#fff 0 0) right top/3px 20px,
+    linear-gradient(#fff 0 0) left bottom/20px 3px,
+    linear-gradient(#fff 0 0) left bottom/3px 20px,
+    linear-gradient(#fff 0 0) right bottom/20px 3px,
+    linear-gradient(#fff 0 0) right bottom/3px 20px;
+  background-repeat:no-repeat;
+  filter:drop-shadow(0 1px 2px #17231f);
+}
+.open-lid #reader::after{
+  content:"";
+  position:absolute;
+  z-index:4;
+  inset:0;
+  pointer-events:none;
+  background:
+    linear-gradient(180deg,#26362b2b 0%,transparent 15%,transparent 76%,#9a80502e 100%),
+    radial-gradient(ellipse at center,transparent 58%,#26352b2e 100%);
+  box-shadow:inset 0 0 16px #23332938;
+}
+.open-lid #reader #qr-shaded-region{z-index:5}
+.player-deck.scanning-mode .open-lid #reader{display:block!important}
+.player-deck.scanning-mode{transform:none}
+.player-deck.scanning-mode .open-lid{transform:none}
+.player-deck.scanning-mode .turntable-template{opacity:0}
+.player-deck.scanning-mode .deck-only-template{opacity:1}
+.player-deck.scanning-mode .open-case-lid,
+.player-deck.scanning-mode .open-lid #reader.visible{opacity:1}
+.player-deck.scanning-mode~.next-button{display:none}
+.player-deck.scanning-mode~.player-actions{pointer-events:none}
+.player-deck.scanning-mode~.player-actions .exit-player{pointer-events:auto}
+.player-deck.scanning-mode~.player-actions .fullscreen-resume{display:none}
 .player-tonearm.dragging{transition:transform 0s,scale .14s ease;scale:1.07;cursor:grabbing}
 .turntable-tonearm{
   position:absolute;

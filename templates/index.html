@@ -33,10 +33,6 @@
   </div>
   <button id="scanButton" class="primary start-scan-button">Start</button>
 </section>
-<section id="cameraCard" class="stage hidden">
-  <h2>QR-Code scannen</h2><p class="muted">Halte den Code vor die Kamera.</p>
-  <div id="reader"></div><button id="cancelScan" class="secondary wide">Abbrechen</button>
-</section>
 <section id="playCard" class="stage hidden">
   <div class="player-deck">
     <img class="turntable-template" src="{{ url_for('static', filename='images/turntable-full.png') }}" alt="">
@@ -44,6 +40,11 @@
     <img class="player-tonearm" id="playerTonearm" src="{{ url_for('static', filename='images/tonearm.png') }}"
          alt="" role="slider" tabindex="0" aria-label="Nadelsteuerung: nach links ziehen zum Starten, nach rechts zum Stoppen"
          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Gestoppt">
+    <img class="deck-only-template" src="{{ url_for('static', filename='images/turntable-deck-only.png') }}" alt="" aria-hidden="true">
+    <div class="open-lid">
+      <div id="reader" aria-label="QR-Code-Kameravorschau"></div>
+      <img class="open-case-lid" src="{{ url_for('static', filename='images/turntable-open-lid.png') }}" alt="">
+    </div>
   </div>
   <button id="nextSongButton" class="secondary next-button">Nächstes</button>
   <div class="player-actions">

@@ -25,10 +25,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const scanButton = document.getElementById("scanButton");
   const reader = document.getElementById("reader");
   const scanCard = document.getElementById("scanCard");
-  const cameraCard = document.getElementById("cameraCard");
   const playCard = document.getElementById("playCard");
   const vinyl = document.getElementById("vinyl");
   const playerTonearm = document.getElementById("playerTonearm");
+  const playerDeck = document.querySelector(".player-deck");
+  const openLid = document.querySelector(".open-lid");
   const playerDeckWidth = () => playerTonearm.parentElement.clientWidth;
   const fullscreenButton = document.getElementById("fullscreenButton");
   const turntable = document.getElementById("turntable");
@@ -36,9 +37,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const loadingText = document.getElementById("loadingText");
   let loadingAnimation = null;
   const stageAnimations = new WeakMap();
-  const stageCards = [scanCard, cameraCard, playCard];
+  const stageCards = [scanCard, playCard];
   let scanner = null;
   let scanning = false;
+  let scanStartPending = false;
+  let scanGeneration = 0;
   let scanningFromPlayer = false;
   let currentLink = "";
   let playbackPlaying = false;
@@ -255,45 +258,60 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   async function startScan() {
+    if (scanning || scanStartPending) return;
+    const generation = ++scanGeneration;
+    scanStartPending = true;
     scanningFromPlayer = !playCard.classList.contains("hidden");
     if (scanningFromPlayer) {
       hideLoading();
       playCard.classList.remove("needle-down");
       if (playbackPlaying) setPlayback(false);
     } else {
-      showLoading("Kamera wird geöffnet…");
+      scanButton?.classList.add("fading");
+      showAppCard(playCard);
+      vinyl.classList.remove("disc-enter");
+      void vinyl.offsetWidth;
+      vinyl.classList.add("disc-enter");
+      vinyl.addEventListener("animationend", () => vinyl.classList.remove("disc-enter"), {once: true});
     }
-    turntable.classList.add("arming");
     if (!window.Html5Qrcode) {
       hideLoading();
+      showAppCard(scanningFromPlayer ? playCard : scanCard);
       scanningFromPlayer = false;
-      turntable.classList.remove("arming");
+      scanStartPending = false;
       message("QR-Scanner konnte nicht geladen werden. Internetverbindung prüfen.", true);
       return;
     }
-    showAppCard(cameraCard);
-    if (scanning) {
-      await scanner.stop();
-      scanning = false;
-      reader.classList.remove("visible");
-      showAppCard(scanCard);
-      message("Scan abgebrochen.");
-      return;
-    }
+    playerDeck.classList.add("scanning-mode");
+    openLid.classList.add("open");
+    reader.classList.add("visible");
     try {
-      scanner = new Html5Qrcode("reader");
-      await scanner.start({facingMode: "environment"}, {fps: 10, qrbox: {width: 240, height: 240}},
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const readerBounds = reader.getBoundingClientRect();
+      if (readerBounds.width < 80 || readerBounds.height < 60) {
+        throw new Error("Kamerafenster ist zu klein");
+      }
+      scanner = new Html5Qrcode("reader", {
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE]
+      });
+      scanning = true;
+      await scanner.start({facingMode: "environment"}, {fps: 10},
         async text => {
           if (!scanning) return;
           scanning = false;
           await scanner.stop();
           reader.classList.remove("visible");
+          playerDeck.classList.remove("scanning-mode");
+          openLid.classList.remove("open");
           if (navigator.vibrate) navigator.vibrate(80);
           await play(text);
         }, () => {});
-      scanning = true;
-      turntable.classList.remove("arming");
-      reader.classList.add("visible");
+      scanStartPending = false;
+      if (generation !== scanGeneration) {
+        scanning = false;
+        await scanner.stop().catch(() => {});
+        return;
+      }
       // Camera permission may interrupt the original gesture; request fullscreen
       // once the camera is active, before scanning begins.
       if (!scanningFromPlayer && !document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -301,12 +319,19 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       hideLoading();
       message("Kamera aktiv – QR-Code scannen.");
-    } catch {
+    } catch (error) {
+      scanStartPending = false;
+      if (generation !== scanGeneration) return;
+      scanning = false;
       hideLoading();
+      playerDeck.classList.remove("scanning-mode");
+      openLid.classList.remove("open");
+      reader.classList.remove("visible");
+      showAppCard(scanningFromPlayer ? playCard : scanCard);
       scanningFromPlayer = false;
-      turntable.classList.remove("arming");
-      showAppCard(scanCard);
-      message("Kamera nicht verfügbar. Verwende HTTPS oder localhost und erlaube den Kamerazugriff.", true);
+      scanButton?.classList.remove("fading");
+      console.error("QR scanner start failed", error);
+      message("Kamera konnte nicht gestartet werden. Verwende HTTPS/localhost und erlaube den Kamerazugriff.", true);
     }
   }
   scanButton?.addEventListener("click", startScan);
@@ -329,24 +354,30 @@ document.addEventListener("DOMContentLoaded", () => {
       try { await document.exitFullscreen(); } catch {}
     }
     vinyl.classList.remove("spinning");
+    scanButton?.classList.remove("fading");
     showAppCard(scanCard);
     message("Player beendet.");
   });
-  document.getElementById("cancelScan").addEventListener("click", async () => {
-    hideLoading();
-    if (scanning && scanner) await scanner.stop().catch(() => {});
+  const closeScan = async () => {
+    if (!scanning && !scanStartPending) return;
+    scanGeneration += 1;
     scanning = false;
-    turntable.classList.remove("arming");
+    hideLoading();
+    if (scanner) await scanner.stop().catch(() => {});
     reader.classList.remove("visible");
-    if (scanningFromPlayer) {
-      await send("/stop");
-      updatePlaybackVisual(false);
-    }
+    playerDeck.classList.remove("scanning-mode");
+    openLid.classList.remove("open");
+    const returnToPlayer = scanningFromPlayer;
     scanningFromPlayer = false;
-    showAppCard(scanCard);
-    if (document.fullscreenElement) {
+    scanButton?.classList.remove("fading");
+    showAppCard(returnToPlayer ? playCard : scanCard);
+    if (!returnToPlayer && document.fullscreenElement) {
       try { await document.exitFullscreen(); } catch {}
     }
     message("Scan abgebrochen.");
+  };
+  playCard.addEventListener("click", event => {
+    if (!scanning || event.target.closest("#exitPlayer, #fullscreenButton")) return;
+    closeScan();
   });
 });
