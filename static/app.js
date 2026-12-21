@@ -328,6 +328,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     window.setTimeout(resolve, 850);
   });
+  const waitForDiscAnimation = () => new Promise(resolve => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      resolve();
+      return;
+    }
+    window.setTimeout(resolve, 750);
+  });
   const decodeFrame = async () => {
     if (!scanWasm || !scanVideo || scanVideo.readyState < 2 || !scanVideo.videoWidth) return null;
     const longest = Math.max(scanVideo.videoWidth, scanVideo.videoHeight);
@@ -365,9 +372,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const delay = Math.max(0, 90 - (performance.now() - started));
     scanTimer = window.setTimeout(() => scanLoop(generation), delay);
   };
-  const handleDetectedQr = async text => {
-    if (!scanning || !QR_PATTERN.test(text)) return;
-    scanning = false;
+  let pendingDetectedQr = null;
+  let scanUiReady = false;
+  const completeDetectedQr = async text => {
+    if (!QR_PATTERN.test(text)) return;
     stopCamera();
     reader.replaceChildren();
     reader.classList.remove("visible");
@@ -378,10 +386,28 @@ document.addEventListener("DOMContentLoaded", () => {
     if (navigator.vibrate) navigator.vibrate(80);
     await play(text);
   };
+  const flushDetectedQr = async () => {
+    if (!pendingDetectedQr || !scanUiReady) return;
+    const text = pendingDetectedQr;
+    pendingDetectedQr = null;
+    await completeDetectedQr(text);
+  };
+  const handleDetectedQr = async text => {
+    if (!scanning || !QR_PATTERN.test(text) || pendingDetectedQr) return;
+    scanning = false;
+    pendingDetectedQr = text;
+    if (!scanUiReady) {
+      // Keep camera/scan state quiet while the needle/disc animation finishes.
+      return;
+    }
+    await flushDetectedQr();
+  };
   async function startScan() {
     if (scanning || scanStartPending) return;
     const generation = ++scanGeneration;
     scanStartPending = true;
+    scanUiReady = false;
+    pendingDetectedQr = null;
     scanningFromPlayer = !playCard.classList.contains("hidden");
     const resumePlayback = scanningFromPlayer && playbackPlaying;
     resumePlaybackAfterScan = resumePlayback;
@@ -415,16 +441,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     try {
-      // Camera and decoder start while the needle animation plays. The popup
-      // only appears once both are ready.
-      const tasks = await Promise.allSettled([
-        startCamera(),
-        waitForZXing(),
-        scanningFromPlayer ? waitForNeedleAnimation() : Promise.resolve()
-      ]);
-      const failed = tasks.find(task => task.status === "rejected");
+      // Start camera + decoder immediately; only delay the scan popup until the
+      // needle/disc animation has finished.
+      const cameraPromise = startCamera();
+      const decoderPromise = waitForZXing();
+      const animationPromise = scanningFromPlayer ? waitForNeedleAnimation() : waitForDiscAnimation();
+      const cameraResult = await Promise.allSettled([cameraPromise, decoderPromise]);
+      const failed = cameraResult.find(task => task.status === "rejected");
       if (failed) throw failed.reason;
-      const [video, wasm] = tasks.map(task => task.value);
+      const [video, wasm] = cameraResult.map(task => task.value);
       if (generation !== scanGeneration) {
         stopCamera();
         return;
@@ -432,7 +457,6 @@ document.addEventListener("DOMContentLoaded", () => {
       scanWasm = wasm;
       reader.replaceChildren(video);
       reader.classList.add("visible");
-      cameraDialog.showModal();
       if (video.isConnected) await video.play().catch(() => {});
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       if (generation !== scanGeneration) {
@@ -446,15 +470,31 @@ document.addEventListener("DOMContentLoaded", () => {
           await cameraTrack.applyConstraints({advanced: [{focusMode: "continuous"}]});
         }
       } catch {}
+
       scanning = true;
       scanStartPending = false;
       scanLoop(generation);
+
       // Camera permission may interrupt the original gesture; request fullscreen
       // once the camera is active, before scanning begins.
       if (!scanningFromPlayer && !document.fullscreenElement && document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
       }
       hideLoading();
+
+      await animationPromise;
+      if (generation !== scanGeneration) return;
+
+      if (pendingDetectedQr) {
+        scanUiReady = true;
+        await flushDetectedQr();
+        return;
+      }
+
+      // Nothing found during animation: now show the scanner popup.
+      scanUiReady = true;
+      if (!cameraDialog.open) cameraDialog.showModal();
+      if (video.isConnected) await video.play().catch(() => {});
       message("Kamera aktiv – QR-Code scannen.");
     } catch (error) {
       scanStartPending = false;
@@ -463,6 +503,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       scanning = false;
+      pendingDetectedQr = null;
+      scanUiReady = false;
       stopCamera();
       reader.replaceChildren();
       reader.classList.remove("visible");
@@ -507,10 +549,12 @@ document.addEventListener("DOMContentLoaded", () => {
     message("Player beendet.");
   });
   const closeScan = async () => {
-    if (!scanning && !scanStartPending) return;
+    if (!scanning && !scanStartPending && !pendingDetectedQr) return;
     scanGeneration += 1;
     scanning = false;
     scanStartPending = false;
+    pendingDetectedQr = null;
+    scanUiReady = false;
     hideLoading();
     stopCamera();
     reader.replaceChildren();
