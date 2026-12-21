@@ -12,16 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 3500);
   });
 
-  const status = document.getElementById("status");
-  if (status.classList.contains("connection-error")) {
-    window.setTimeout(() => {
-      if (!status.classList.contains("connection-error")) return;
-      status.classList.add("dismissed");
-      window.setTimeout(() => {
-        if (status.classList.contains("connection-error")) status.classList.add("hidden");
-      }, 300);
-    }, 4500);
-  }
   const scanButton = document.getElementById("scanButton");
   const reader = document.getElementById("reader");
   const scanCard = document.getElementById("scanCard");
@@ -110,19 +100,41 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("menuOpen").addEventListener("click", () => setMenu(true));
   document.getElementById("menuClose").addEventListener("click", () => setMenu(false));
   shade.addEventListener("click", () => setMenu(false));
-  const message = (text, error = false) => {
-    if (!status) return;
-    status.classList.remove("connection-error", "dismissed");
-    if (!error) {
-      status.textContent = "";
-      status.classList.add("hidden");
-      status.classList.remove("error");
-      return;
-    }
-    status.textContent = text;
-    status.classList.remove("hidden");
-    status.classList.add("error");
+  const toastContainer = document.getElementById("toastContainer");
+  const notify = (text, error = false) => {
+    if (!toastContainer || !text) return;
+    const toast = document.createElement("div");
+    toast.className = `toast ${error ? "toast-error" : "toast-success"}`;
+    toast.setAttribute("role", error ? "alert" : "status");
+    const label = document.createElement("span");
+    label.className = "toast-text";
+    label.textContent = text;
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "toast-close";
+    close.setAttribute("aria-label", "Benachrichtigung schließen");
+    close.textContent = "×";
+    toast.append(label, close);
+    toastContainer.append(toast);
+    let removeTimer = 0;
+    let leaving = false;
+    const dismiss = () => {
+      if (leaving) return;
+      leaving = true;
+      window.clearTimeout(removeTimer);
+      toast.classList.remove("toast-visible");
+      window.setTimeout(() => toast.remove(), 220);
+    };
+    close.addEventListener("click", dismiss);
+    requestAnimationFrame(() => toast.classList.add("toast-visible"));
+    removeTimer = window.setTimeout(dismiss, error ? 6000 : 3500);
   };
+  const message = (text, error = false) => {
+    if (error) notify(text, true);
+  };
+  if (toastContainer?.dataset.connectionError === "1") {
+    notify("Spotify ist nicht verbunden. Verbinde dein Konto über die Einstellungen.", true);
+  }
   const showLoading = text => {
     loadingText.textContent = text;
     loadingAnimation?.cancel();

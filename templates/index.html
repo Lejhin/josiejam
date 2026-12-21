@@ -13,7 +13,6 @@
   <div class="loading-vinyl"><span aria-hidden="true"></span></div><p id="loadingText">Einen Moment…</p>
 </div>
 {% for category, message in get_flashed_messages(with_categories=true) %}<p class="notice {{ category }}" role="status">{{ message }}</p>{% endfor %}
-<p id="status" class="status {% if connected %}hidden{% else %}error connection-error{% endif %}" role="alert" aria-live="assertive">{% if not connected %}Spotify ist nicht verbunden. Verbinde dein Konto über die Einstellungen.{% endif %}</p>
 {% if not connected %}
 <dialog class="spotify-dialog" id="spotifyDialog" aria-labelledby="spotifyDialogTitle">
   <h2 id="spotifyDialogTitle">Mit Spotify verbinden</h2>
@@ -55,7 +54,11 @@
     </div>
     <button class="secondary camera-cancel" id="cancelScan" type="button">Abbrechen</button>
   </div>
-  <div id="reader" aria-label="QR-Code-Kameravorschau"></div>
+  <div class="camera-view">
+    <div id="reader" aria-label="QR-Code-Kameravorschau"></div>
+    <div class="qr-guide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
 </dialog>
+<div id="toastContainer" class="toast-container" role="region" aria-label="Benachrichtigungen" data-connection-error="{{ '1' if not connected else '0' }}"></div>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("{{ url_for('service_worker') }}").catch(() => {});</script>
 </main></body></html>
