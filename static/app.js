@@ -258,17 +258,8 @@ document.addEventListener("DOMContentLoaded", () => {
     scanningFromPlayer = !playCard.classList.contains("hidden");
     if (scanningFromPlayer) {
       hideLoading();
-      const animateNeedleOff = playCard.classList.contains("needle-down");
       playCard.classList.remove("needle-down");
-      const stopPlayback = playbackPlaying ? setPlayback(false) : Promise.resolve();
-      if (animateNeedleOff) {
-        await Promise.all([
-          stopPlayback,
-          new Promise(resolve => window.setTimeout(resolve, 900))
-        ]);
-      } else {
-        await stopPlayback;
-      }
+      if (playbackPlaying) setPlayback(false);
     } else {
       showLoading("Kamera wird geöffnet…");
     }
