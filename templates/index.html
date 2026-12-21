@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JosieJam</title><link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}"><meta name="theme-color" content="#fff7e8"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="{{ url_for('static', filename='icon.svg') }}"><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><script defer src="{{ url_for('static', filename='app.js') }}"></script></head>
+<body><main class="card"><header><button class="menu-button" id="menuOpen" aria-label="Menü öffnen">☰</button><div class="brand">JosieJam<span class="brand-mark" aria-hidden="true">♫</span></div></header>
+<div class="menu-shade" id="menuShade"></div><aside class="side-menu" id="sideMenu" aria-hidden="true">
+  <button class="menu-close" id="menuClose" aria-label="Menü schließen">×</button>
+  <div class="brand menu-brand">JosieJam<span class="brand-mark" aria-hidden="true">♫</span></div>
+  <nav class="menu-links"><a href="{{ url_for('settings') }}">Einstellungen</a><a href="{{ url_for('stack') }}">Create Stack</a></nav>
+  <a class="menu-logout" href="{{ url_for('logout') }}">Abmelden</a>
+</aside>
+<div id="loadingOverlay" class="loading-overlay hidden" role="status" aria-live="polite">
+  <div class="loading-vinyl"><span>♫</span></div><p id="loadingText">Einen Moment…</p>
+</div>
+{% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
+<p id="status" class="status hidden" role="alert" aria-live="assertive"></p>
+<section id="scanCard" class="stage">
+  <div class="turntable" id="turntable">
+    <div class="start-vinyl"><button id="scanButton" class="start-vinyl-label" {% if not connected %}disabled{% endif %} aria-label="Start">▶</button></div>
+    <div class="tonearm"><span class="tonearm-head"></span></div>
+  </div>
+  {% if not connected %}<a class="primary connect" href="{{ url_for('connect') }}">Mit Spotify verbinden</a>
+  {% else %}<p class="connected">● Spotify verbunden</p>{% endif %}
+</section>
+<section id="cameraCard" class="stage hidden">
+  <h2>QR-Code scannen</h2><p class="muted">Halte den Code vor die Kamera.</p>
+  <div id="reader"></div><button id="cancelScan" class="secondary wide">Abbrechen</button>
+</section>
+<section id="playCard" class="stage hidden">
+  <div class="vinyl" id="vinyl"><button id="toggleButton" class="vinyl-label" aria-label="Pause" title="Pause"><span id="toggleIcon">Ⅱ</span></button></div>
+  <button id="nextSongButton" class="secondary next-button">Next</button>
+  <div class="player-actions">
+    <button id="fullscreenButton" class="player-action fullscreen-resume" aria-label="Vollbild aktivieren" title="Vollbild aktivieren">⛶</button>
+    <button id="exitPlayer" class="player-action exit-player" aria-label="Player verlassen" title="Player verlassen">×</button>
+  </div>
+</section>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("{{ url_for('service_worker') }}").catch(() => {});</script>
+</main></body></html>

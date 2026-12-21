@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} – JosieJam</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="card auth"><div class="brand">JosieJam<span class="brand-mark" aria-hidden="true">♫</span></div><h1>{{ title }}</h1>
+{% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
+<form method="post"><label>Benutzername<input name="username" required minlength="3" autocomplete="username"></label>
+<label>Passwort<input type="password" name="password" required minlength="8" autocomplete="{{ 'new-password' if title == 'Konto erstellen' else 'current-password' }}"></label>
+<button class="primary" type="submit">{{ title }}</button></form>
+<p class="small">{% if title == "Anmelden" %}Noch kein Konto? <a href="{{ url_for('register') }}">Konto erstellen</a>{% else %}Schon registriert? <a href="{{ url_for('login') }}">Anmelden</a>{% endif %}</p>
+</main></body></html>

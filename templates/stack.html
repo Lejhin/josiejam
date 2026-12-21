@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create Stack – JosieJam</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="card">
+<header><a class="logout" href="{{ url_for('index') }}">← Zurück</a><div class="brand">JosieJam<span class="brand-mark" aria-hidden="true">♫</span></div></header>
+<h1>Create Stack</h1>
+{% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
+<form id="stackForm" method="post" enctype="multipart/form-data" target="_blank">
+  <label>Spotify-Playlist-Link<input id="playlistUrl" type="url" name="playlist_url" required placeholder="https://open.spotify.com/playlist/…"></label>
+  <div class="stack-actions">
+    <button class="primary" type="submit" name="action" value="open">PDF öffnen</button>
+    <button class="secondary" type="submit" name="action" value="share">PDF teilen</button>
+  </div>
+</form>
+<script defer src="{{ url_for('static', filename='stack.js') }}"></script>
+</main></body></html>

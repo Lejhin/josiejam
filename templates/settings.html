@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Einstellungen – JosieJam</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="card">
+<header><a class="logout" href="{{ url_for('index') }}">← Zurück</a><div class="brand">JosieJam<span class="brand-mark" aria-hidden="true">♫</span></div></header>
+<h1>Einstellungen</h1>
+{% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
+<section class="setting">
+  <h2>Spotify</h2>
+  {% if connected %}
+  <p class="connected">● Spotify ist verbunden</p>
+  <div class="setting-actions">
+    <a class="primary" href="{{ url_for('connect') }}">Spotify-Konto wechseln</a>
+    <form method="post" action="{{ url_for('disconnect') }}" onsubmit="return confirm('Spotify-Verbindung wirklich trennen?')">
+      <button class="secondary" type="submit">Verbindung trennen</button>
+    </form>
+  </div>
+  {% else %}
+  <p class="muted">Es ist noch kein Spotify-Konto verbunden. Beim Verbinden fragt Spotify nach Zugriff auf deine privaten und geteilten Playlists sowie die Wiedergabesteuerung.</p>
+  {% if spotify_ready %}<a class="primary" href="{{ url_for('connect') }}">Mit Spotify verbinden</a>
+  {% else %}<p class="notice">Spotify ist noch nicht konfiguriert. Bitte die Umgebungsvariablen prüfen.</p>{% endif %}
+  {% endif %}
+</section>
+</main></body></html>
