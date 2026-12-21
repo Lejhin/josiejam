@@ -1,4 +1,4 @@
-const CACHE = "josiejam-shell-v39";
+const CACHE = "josiejam-shell-v40";
 const ASSETS = [
   "/static/style.css",
   "/static/app.js",
