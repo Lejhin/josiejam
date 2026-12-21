@@ -40,11 +40,6 @@
     <img class="player-tonearm" id="playerTonearm" src="{{ url_for('static', filename='images/tonearm.png') }}"
          alt="" role="slider" tabindex="0" aria-label="Nadelsteuerung: nach links ziehen zum Starten, nach rechts zum Stoppen"
          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Gestoppt">
-    <img class="deck-only-template" src="{{ url_for('static', filename='images/turntable-deck-only.png') }}" alt="" aria-hidden="true">
-    <div class="open-lid">
-      <div id="reader" aria-label="QR-Code-Kameravorschau"></div>
-      <img class="open-case-lid" src="{{ url_for('static', filename='images/turntable-open-lid.png') }}" alt="">
-    </div>
   </div>
   <button id="nextSongButton" class="secondary next-button">Nächstes</button>
   <div class="player-actions">
@@ -52,5 +47,15 @@
     <button id="exitPlayer" class="player-action exit-player" aria-label="Player verlassen" title="Player verlassen">×</button>
   </div>
 </section>
+<dialog id="cameraDialog" class="camera-dialog" aria-labelledby="cameraDialogTitle">
+  <div class="camera-dialog-header">
+    <div>
+      <h2 id="cameraDialogTitle">QR-Code scannen</h2>
+      <p>Richte die Kamera auf einen Spotify-QR-Code.</p>
+    </div>
+    <button class="secondary camera-cancel" id="cancelScan" type="button">Abbrechen</button>
+  </div>
+  <div id="reader" aria-label="QR-Code-Kameravorschau"></div>
+</dialog>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("{{ url_for('service_worker') }}").catch(() => {});</script>
 </main></body></html>

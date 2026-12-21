@@ -1,4 +1,4 @@
-const CACHE = "josiejam-shell-v37";
+const CACHE = "josiejam-shell-v39";
 const ASSETS = [
   "/static/style.css",
   "/static/app.js",
@@ -7,9 +7,6 @@ const ASSETS = [
   "/static/icon-512.png",
   "/static/images/record.png",
   "/static/images/turntable-full.png",
-  "/static/images/turntable-open.png",
-  "/static/images/turntable-open-lid.png",
-  "/static/images/turntable-deck-only.png",
   "/static/manifest.webmanifest"
 ];
 self.addEventListener("install", event => {

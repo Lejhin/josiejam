@@ -190,17 +190,6 @@ input::placeholder{color:#87948a}
   margin:12px auto 24px;
 }
 .player-deck{width:min(360px,100%);aspect-ratio:3/4;flex:0 0 auto;margin:8px auto 24px;isolation:isolate}
-.deck-only-template{
-  position:absolute;
-  inset:0;
-  z-index:0;
-  width:100%;
-  height:100%;
-  object-fit:fill;
-  opacity:0;
-  transition:opacity .35s ease;
-  pointer-events:none;
-}
 .turntable-template{
   display:block;
   width:100%;
@@ -247,90 +236,37 @@ input::placeholder{color:#87948a}
   cursor:grab;
   user-select:none;
 }
-.open-lid{
-  position:absolute;
-  z-index:6;
-  left:0;
-  top:0;
-  width:100%;
-  height:47.75%;
-  transform:none;
-  transition:none;
-  overflow:hidden;
-  pointer-events:none;
+.camera-dialog{
+  width:min(92vw,680px);
+  max-width:none;
+  max-height:90dvh;
+  margin:auto;
+  padding:22px;
+  overflow:auto;
+  border:1px solid #c7c1ad;
+  border-radius:20px;
+  background:linear-gradient(145deg,#fbf8ef,#f4f1e7);
+  color:var(--text);
+  box-shadow:0 24px 80px #101b17a6;
 }
-.open-case-lid{
-  position:absolute;
-  z-index:2;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center;
-  opacity:0;
-  transition:opacity .35s ease;
-}
-.open-lid #reader{
-  position:absolute;
-  z-index:1;
-  left:12%;
-  top:28%;
-  width:76%;
-  height:58%;
-  min-height:0;
+.camera-dialog[open]{display:flex;flex-direction:column;gap:16px}
+.camera-dialog::backdrop{background:#101b17c9;backdrop-filter:blur(4px)}
+.camera-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.camera-dialog-header h2{margin:0 0 4px;color:#24463e;font:600 22px 'Space Grotesk',sans-serif}
+.camera-dialog-header p{margin:0;color:var(--muted);font-size:13px}
+.camera-cancel{flex:0 0 auto}
+.camera-dialog #reader{
   display:block!important;
+  width:100%;
+  height:min(58dvh,520px);
+  min-height:240px;
   margin:0;
   overflow:hidden;
-  border:0;
-  border-radius:0;
-  background:transparent;
-  opacity:0;
-  transform:none;
-  transition:opacity .35s ease;
-  clip-path:polygon(2% 1%,98% 1%,100% 94%,97% 99%,3% 99%,0 94%);
+  border:1px solid #263d32;
+  border-radius:14px;
+  background:#17251f;
 }
-.open-lid #reader video{width:100%!important;height:100%!important;object-fit:cover;background:transparent}
-.open-lid #reader #qr-shaded-region{display:none!important}
-.open-lid #reader::before{
-  content:"";
-  position:absolute;
-  z-index:5;
-  inset:8%;
-  pointer-events:none;
-  background:
-    linear-gradient(#fff 0 0) left top/20px 3px,
-    linear-gradient(#fff 0 0) left top/3px 20px,
-    linear-gradient(#fff 0 0) right top/20px 3px,
-    linear-gradient(#fff 0 0) right top/3px 20px,
-    linear-gradient(#fff 0 0) left bottom/20px 3px,
-    linear-gradient(#fff 0 0) left bottom/3px 20px,
-    linear-gradient(#fff 0 0) right bottom/20px 3px,
-    linear-gradient(#fff 0 0) right bottom/3px 20px;
-  background-repeat:no-repeat;
-  filter:drop-shadow(0 1px 2px #17231f);
-}
-.open-lid #reader::after{
-  content:"";
-  position:absolute;
-  z-index:4;
-  inset:0;
-  pointer-events:none;
-  background:
-    linear-gradient(180deg,#26362b2b 0%,transparent 15%,transparent 76%,#9a80502e 100%),
-    radial-gradient(ellipse at center,transparent 58%,#26352b2e 100%);
-  box-shadow:inset 0 0 16px #23332938;
-}
-.open-lid #reader #qr-shaded-region{z-index:5}
-.player-deck.scanning-mode .open-lid #reader{display:block!important}
-.player-deck.scanning-mode{transform:none}
-.player-deck.scanning-mode .open-lid{transform:none}
-.player-deck.scanning-mode .turntable-template{opacity:0}
-.player-deck.scanning-mode .deck-only-template{opacity:1}
-.player-deck.scanning-mode .open-case-lid,
-.player-deck.scanning-mode .open-lid #reader.visible{opacity:1}
-.player-deck.scanning-mode~.player-actions{pointer-events:none}
-.player-deck.scanning-mode~.player-actions .exit-player{pointer-events:auto}
-.player-deck.scanning-mode~.player-actions .fullscreen-resume{display:none}
+.camera-dialog #reader video{width:100%!important;height:100%!important;object-fit:cover}
 .player-tonearm.dragging{transition:transform 0s,scale .14s ease;scale:1.07;cursor:grabbing}
 .turntable-tonearm{
   position:absolute;
