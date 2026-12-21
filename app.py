@@ -325,13 +325,36 @@ def build_stack_pdf(tracks):
             lines.append(current)
         return lines
 
+    def draw_centered_lines(lines, center_x, zone_bottom, zone_top, font_name, font_size):
+        # Center the visual text block (ascent..descent) inside its zone so
+        # title and artist blocks mirror each other around the card center.
+        ascent, descent = pdfmetrics.getAscentDescent(font_name, font_size)
+        leading = font_size + 2
+        zone_center = (zone_bottom + zone_top) / 2
+        baseline = zone_center - (ascent + descent) / 2 + (len(lines) - 1) * leading / 2
+        pdf.setFont(font_name, font_size)
+        for line_no, line in enumerate(lines):
+            pdf.drawCentredString(center_x, baseline - line_no * leading, line)
+
+    def draw_cut_lines():
+        # Dashed grid lines mark where the cards have to be cut apart.
+        pdf.saveState()
+        pdf.setStrokeColorRGB(0.55, 0.55, 0.55)
+        pdf.setLineWidth(0.5)
+        pdf.setDash(4, 3)
+        for col in range(columns + 1):
+            x = margin + col * card_w
+            pdf.line(x, margin, x, height - margin)
+        for row in range(rows + 1):
+            y = margin + row * card_h
+            pdf.line(margin, y, width - margin, y)
+        pdf.restoreState()
+
     for start in range(0, len(tracks), columns * rows):
         batch = tracks[start:start + columns * rows]
         for index in range(columns * rows):
             col, row = index % columns, index // columns
             x, y = margin + col * card_w, height - margin - (row + 1) * card_h
-            pdf.setLineWidth(0.5)
-            pdf.roundRect(x + 3, y + 3, card_w - 6, card_h - 6, 8)
             if index < len(batch):
                 track = batch[index]
                 code = qrcode.make(track.get("external_urls", {}).get("spotify", ""))
@@ -341,6 +364,7 @@ def build_stack_pdf(tracks):
                 pdf.drawImage(ImageReader(io.BytesIO(qr_buffer.getvalue())),
                               x + (card_w - qr_size) / 2, y + (card_h - qr_size) / 2,
                               width=qr_size, height=qr_size)
+        draw_cut_lines()
         pdf.showPage()
 
         # Landscape duplex with flip on the long edge mirrors the rows.
@@ -349,9 +373,7 @@ def build_stack_pdf(tracks):
             row = rows - 1 - row
             x, y = margin + col * card_w, height - margin - (row + 1) * card_h
             pdf.setFillColorRGB(1, 1, 1)
-            pdf.setStrokeColorRGB(0.45, 0.45, 0.45)
-            pdf.setLineWidth(0.8)
-            pdf.roundRect(x + 3, y + 3, card_w - 6, card_h - 6, 9, fill=1, stroke=1)
+            pdf.rect(x, y, card_w, card_h, fill=1, stroke=0)
             if index < len(batch):
                 track = batch[index]
                 artists = ", ".join(artist.get("name", "") for artist in track.get("artists", []))
@@ -371,9 +393,8 @@ def build_stack_pdf(tracks):
                 ):
                     title_size -= 1
                     title_lines = wrap_text(track.get("name", ""), text_width, "Helvetica-Bold", title_size)
-                pdf.setFont("Helvetica-Bold", title_size)
-                for line_no, line in enumerate(title_lines):
-                    pdf.drawCentredString(center_x, title_top - title_size - line_no * (title_size + 2), line)
+                draw_centered_lines(title_lines, center_x, title_bottom, title_top,
+                                    "Helvetica-Bold", title_size)
 
                 pdf.setStrokeColorRGB(0.65, 0.65, 0.65)
                 pdf.setLineWidth(0.6)
@@ -396,16 +417,14 @@ def build_stack_pdf(tracks):
                 ):
                     artist_size -= 1
                     artist_lines = wrap_text(artists, text_width, "Helvetica-Bold", artist_size)
-                artist_block_height = len(artist_lines) * (artist_size + 2)
-                artist_start = artist_bottom + (artist_top - artist_bottom + artist_block_height) / 2 - artist_size
-                pdf.setFont("Helvetica-Bold", artist_size)
-                for line_no, line in enumerate(artist_lines):
-                    pdf.drawCentredString(center_x, artist_start - line_no * (artist_size + 2), line)
+                draw_centered_lines(artist_lines, center_x, artist_bottom, artist_top,
+                                    "Helvetica-Bold", artist_size)
 
                 pdf.setStrokeColorRGB(0.65, 0.65, 0.65)
                 pdf.setLineWidth(0.6)
                 pdf.line(x + card_w * 0.18, y + card_h * 0.37,
                          x + card_w * 0.82, y + card_h * 0.37)
+        draw_cut_lines()
         pdf.showPage()
     pdf.save()
     return output.getvalue()
