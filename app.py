@@ -28,6 +28,7 @@ DB_PATH = os.environ.get(
 os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
 SPOTIFY_CLIENT_ID = os.environ.get("SPOTIFY_CLIENT_ID", "")
 SPOTIFY_CLIENT_SECRET = os.environ.get("SPOTIFY_CLIENT_SECRET", "")
+TOKEN_ENCRYPTION_KEY = os.environ.get("TOKEN_ENCRYPTION_KEY", "")
 SPOTIFY_REDIRECT_URI = os.environ.get("SPOTIFY_REDIRECT_URI", "http://127.0.0.1:5000/callback")
 SCOPES = (
     "user-modify-playback-state "
@@ -52,20 +53,22 @@ def init_db():
         )""")
 
 
-def password_key(password, salt):
-    return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
+def token_key(salt):
+    if not TOKEN_ENCRYPTION_KEY:
+        raise RuntimeError("TOKEN_ENCRYPTION_KEY must be configured")
+    return hashlib.scrypt(TOKEN_ENCRYPTION_KEY.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
 
 
-def encrypt(value, password, salt):
+def encrypt(value, salt):
     nonce = secrets.token_bytes(12)
-    return nonce + AESGCM(password_key(password, salt)).encrypt(nonce, value.encode(), None)
+    return nonce + AESGCM(token_key(salt)).encrypt(nonce, value.encode(), None)
 
 
-def decrypt(value, password, salt):
+def decrypt(value, salt):
     if not value:
         return None
     try:
-        return AESGCM(password_key(password, salt)).decrypt(value[:12], value[12:], None).decode()
+        return AESGCM(token_key(salt)).decrypt(value[:12], value[12:], None).decode()
     except Exception:
         return None
 
@@ -109,12 +112,11 @@ def spotify_json(path, token):
 
 
 def user_token(user):
-    password = session.get("password")
-    if not password or not user["token"]:
+    if not TOKEN_ENCRYPTION_KEY or not user["token"]:
         return None
-    token = decrypt(user["token"], password, user["salt"])
+    token = decrypt(user["token"], user["salt"])
     expiry = user["token_expiry"] or 0
-    refresh = decrypt(user["refresh_token"], password, user["salt"])
+    refresh = decrypt(user["refresh_token"], user["salt"])
     if token and expiry > int(time.time()) + 60:
         return token
     if not refresh or not SPOTIFY_CLIENT_ID or not SPOTIFY_CLIENT_SECRET:
@@ -129,9 +131,9 @@ def user_token(user):
             payload = __import__("json").loads(response.read())
         with db() as conn:
             conn.execute("UPDATE users SET token=?, token_expiry=?, refresh_token=? WHERE id=?",
-                         (encrypt(payload["access_token"], password, user["salt"]),
+                          (encrypt(payload["access_token"], user["salt"]),
                           int(time.time()) + payload.get("expires_in", 3600),
-                          encrypt(payload.get("refresh_token", refresh), password, user["salt"]), user["id"]))
+                           encrypt(payload.get("refresh_token", refresh), user["salt"]), user["id"]))
         return payload["access_token"]
     except Exception:
         return None
@@ -166,7 +168,8 @@ def register():
                 with db() as conn:
                     cur = conn.execute("INSERT INTO users(username,password_hash,salt) VALUES(?,?,?)",
                                        (username, generate_password_hash(password), salt))
-                session.update(uid=cur.lastrowid, password=password)
+                session.clear()
+                session["uid"] = cur.lastrowid
                 return redirect(url_for("index"))
             except sqlite3.IntegrityError:
                 flash("Dieser Benutzername ist bereits vergeben.")
@@ -180,7 +183,8 @@ def login():
         with db() as conn:
             user = conn.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
         if user and check_password_hash(user["password_hash"], password):
-            session.update(uid=user["id"], password=password)
+            session.clear()
+            session["uid"] = user["id"]
             return redirect(url_for("index"))
         flash("Anmeldung fehlgeschlagen.")
     return render_template("auth.html", title="Anmelden")
@@ -427,10 +431,10 @@ def callback():
         user = current_user()
         with db() as conn:
             conn.execute("UPDATE users SET token=?, token_expiry=?, refresh_token=? WHERE id=?",
-                         (encrypt(payload["access_token"], session["password"], user["salt"]),
+                          (encrypt(payload["access_token"], user["salt"]),
                           int(time.time()) + payload.get("expires_in", 3600),
-                          encrypt(payload.get("refresh_token", ""), session["password"], user["salt"]), user["id"]))
-        flash("Spotify wurde verbunden.")
+                           encrypt(payload.get("refresh_token", ""), user["salt"]), user["id"]))
+        flash("Spotify wurde verbunden.", "success")
     except Exception:
         flash("Spotify-Verbindung fehlgeschlagen. Bitte Konfiguration prüfen.")
     return redirect(url_for("index"))

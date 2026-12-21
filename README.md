@@ -10,7 +10,7 @@ Kleiner lokaler Python-Webserver mit QR-Scanner, Spotify-Anmeldung und Wiedergab
    .venv/bin/pip install -r requirements.txt
    ```
 2. Im [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) eine App erstellen. Als Redirect URI exakt `http://127.0.0.1:5000/callback` hinzufügen.
-3. Variablen aus `.env.example` in der Shell setzen (oder eine `.env` mit einem geeigneten Loader verwenden). `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` und eine stabile, zufällige `FLASK_SECRET` sind erforderlich.
+3. Variablen aus `.env.example` in der Shell setzen (oder eine `.env` mit einem geeigneten Loader verwenden). `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, eine stabile, zufällige `FLASK_SECRET` und eine stabile, zufällige `TOKEN_ENCRYPTION_KEY` sind erforderlich.
 4. Abhängigkeiten installieren: `.venv/bin/pip install -r requirements.txt`.
 5. Server starten: `.venv/bin/python app.py`; anschließend `http://127.0.0.1:5000` öffnen und ein lokales Benutzerkonto anlegen.
 6. Spotify verbinden und die Wiedergabe auf einem aktiven Spotify-Gerät starten. Spotify Premium ist für die Wiedergabe per Web API erforderlich.
@@ -50,6 +50,6 @@ Für Tailnet-Geräte kann alternativ Tailscale Serve als HTTPS-Proxy verwendet w
 
 ## Token-Sicherheit
 
-SQLite speichert pro lokalem Benutzer einen zufälligen Salt sowie Zugriffstoken und Refresh-Token AES-256-GCM-verschlüsselt. Der AES-Schlüssel wird mit scrypt aus dem Benutzerpasswort und dem Salt abgeleitet. Das Passwort selbst wird nur als Werkzeug-Passworthash gespeichert. Ohne das ursprüngliche Passwort können gespeicherte Tokens nicht entschlüsselt werden; nach Abmelden/Neuanmeldung ist das Passwort erneut für die Token-Nutzung erforderlich. `users.db` enthält vertrauliche Daten und sollte nicht veröffentlicht oder geteilt werden.
+SQLite speichert pro lokalem Benutzer einen zufälligen Salt sowie Zugriffstoken und Refresh-Token AES-256-GCM-verschlüsselt. Der AES-Schlüssel wird mit scrypt aus `TOKEN_ENCRYPTION_KEY` und dem Salt abgeleitet. Das Benutzerpasswort wird nicht in der Session gespeichert; im signierten Flask-Session-Cookie liegt nur die Benutzer-ID. Tokens bleiben pro Benutzerkonto getrennt. `TOKEN_ENCRYPTION_KEY` muss stabil und geheim bleiben: Bei Verlust oder Änderung können gespeicherte Tokens nicht mehr entschlüsselt werden; wer Schlüssel und Datenbank erlangt, kann alle Tokens entschlüsseln. `users.db` und Backups enthalten vertrauliche Daten und sollten nicht veröffentlicht oder geteilt werden.
 
 Die App sollte nur lokal bzw. hinter einer abgesicherten HTTPS-Konfiguration betrieben werden. OAuth-Client-Secret und `FLASK_SECRET` nicht veröffentlichen.

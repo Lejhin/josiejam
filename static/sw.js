@@ -1,5 +1,14 @@
-const CACHE = "josiejam-shell-v1";
-const ASSETS = ["/static/style.css", "/static/app.js", "/static/icon.svg", "/static/manifest.webmanifest"];
+const CACHE = "josiejam-shell-v5";
+const ASSETS = [
+  "/static/style.css",
+  "/static/app.js",
+  "/static/brand-mark.png",
+  "/static/icon-192.png",
+  "/static/icon-512.png",
+  "/static/images/record.png",
+  "/static/images/turntable-full.png",
+  "/static/manifest.webmanifest"
+];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
   self.skipWaiting();

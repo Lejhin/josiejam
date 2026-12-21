@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Einstellungen – JosieJam</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
-<body><main class="card">
-<header><a class="logout" href="{{ url_for('index') }}">← Zurück</a><div class="brand">JosieJam<span class="brand-mark" aria-hidden="true">♫</span></div></header>
+<title>Einstellungen – JosieJam</title><link rel="icon" type="image/png" href="{{ url_for('static', filename='icon-192.png') }}"><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="card settings-page">
+<header><a class="logout" href="{{ url_for('index') }}">← Zurück</a><div class="brand">Josiejam<img class="brand-mark" src="{{ url_for('static', filename='brand-mark.png') }}" alt=""></div></header>
 <h1>Einstellungen</h1>
+<p class="settings-lead">Verwalte die Verbindung zu deinem Spotify-Konto.</p>
 {% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
 <section class="setting">
   <h2>Spotify</h2>

@@ -1,22 +1,65 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const spotifyDialog = document.getElementById("spotifyDialog");
+  if (spotifyDialog?.showModal) {
+    spotifyDialog.showModal();
+    document.getElementById("spotifyDialogLater").addEventListener("click", () => spotifyDialog.close());
+  }
+
+  document.querySelectorAll(".notice.success").forEach(notice => {
+    window.setTimeout(() => {
+      notice.classList.add("dismissed");
+      window.setTimeout(() => notice.remove(), 300);
+    }, 3500);
+  });
+
   const status = document.getElementById("status");
+  if (status.classList.contains("connection-error")) {
+    window.setTimeout(() => {
+      if (!status.classList.contains("connection-error")) return;
+      status.classList.add("dismissed");
+      window.setTimeout(() => {
+        if (status.classList.contains("connection-error")) status.classList.add("hidden");
+      }, 300);
+    }, 4500);
+  }
   const scanButton = document.getElementById("scanButton");
   const reader = document.getElementById("reader");
   const scanCard = document.getElementById("scanCard");
   const cameraCard = document.getElementById("cameraCard");
   const playCard = document.getElementById("playCard");
-  const toggleIcon = document.getElementById("toggleIcon");
   const vinyl = document.getElementById("vinyl");
+  const playerTonearm = document.getElementById("playerTonearm");
+  const playerDeckWidth = () => playerTonearm.parentElement.clientWidth;
   const fullscreenButton = document.getElementById("fullscreenButton");
   const turntable = document.getElementById("turntable");
   const loadingOverlay = document.getElementById("loadingOverlay");
   const loadingText = document.getElementById("loadingText");
+  let loadingAnimation = null;
+  const stageAnimations = new WeakMap();
+  const stageCards = [scanCard, cameraCard, playCard];
   let scanner = null;
   let scanning = false;
   let scanningFromPlayer = false;
   let currentLink = "";
+  let playbackPlaying = false;
+  let needleDrag = null;
   const showCard = card => {
-    [scanCard, cameraCard, playCard].forEach(item => item.classList.toggle("hidden", item !== card));
+    const active = stageCards.find(item => !item.classList.contains("hidden"));
+    if (active === card) return;
+    stageCards.forEach(item => {
+      if (item !== card) item.classList.add("hidden");
+    });
+    card.classList.remove("hidden");
+    if (!card.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    stageAnimations.get(card)?.cancel();
+    const animation = card.animate(
+      [
+        {opacity: 0, transform: "translateY(10px) scale(.985)"},
+        {opacity: 1, transform: "translateY(0) scale(1)"}
+      ],
+      {duration: 260, easing: "cubic-bezier(.2,.7,.25,1)"}
+    );
+    stageAnimations.set(card, animation);
   };
   const menu = document.getElementById("sideMenu");
   const shade = document.getElementById("menuShade");
@@ -59,6 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
   shade.addEventListener("click", () => setMenu(false));
   const message = (text, error = false) => {
     if (!status) return;
+    status.classList.remove("connection-error", "dismissed");
     if (!error) {
       status.textContent = "";
       status.classList.add("hidden");
@@ -71,9 +115,38 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   const showLoading = text => {
     loadingText.textContent = text;
+    loadingAnimation?.cancel();
     loadingOverlay.classList.remove("hidden");
+    if (loadingOverlay.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      loadingAnimation = loadingOverlay.animate(
+        [{opacity: 0}, {opacity: 1}],
+        {duration: 180, easing: "ease-out"}
+      );
+    }
   };
-  const hideLoading = () => loadingOverlay.classList.add("hidden");
+  const hideLoading = () => {
+    loadingAnimation?.cancel();
+    if (loadingOverlay.classList.contains("hidden")) return;
+    if (!loadingOverlay.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      loadingOverlay.classList.add("hidden");
+      return;
+    }
+    const animation = loadingOverlay.animate(
+      [{opacity: 1}, {opacity: 0}],
+      {duration: 180, easing: "ease-in"}
+    );
+    loadingAnimation = animation;
+    animation.onfinish = () => {
+      if (loadingAnimation !== animation) return;
+      loadingOverlay.classList.add("hidden");
+      loadingAnimation = null;
+    };
+  };
+  const dropNeedle = () => {
+    playCard.classList.remove("needle-down");
+    void playerTonearm.offsetWidth;
+    requestAnimationFrame(() => playCard.classList.add("needle-down"));
+  };
   async function send(url, body = {}) {
     try {
       const response = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
@@ -85,6 +158,65 @@ document.addEventListener("DOMContentLoaded", () => {
       return false;
     }
   }
+  const updatePlaybackVisual = playing => {
+    playbackPlaying = playing;
+    playCard.classList.toggle("needle-down", playing);
+    if (playing) {
+      vinyl.classList.add("spinning");
+      vinyl.classList.remove("paused");
+    } else if (vinyl.classList.contains("spinning")) {
+      vinyl.classList.add("paused");
+    }
+    playerTonearm.classList.remove("dragging");
+    playerTonearm.style.removeProperty("--needle-angle");
+    playerTonearm.setAttribute("aria-valuenow", playing ? "100" : "0");
+    playerTonearm.setAttribute("aria-valuetext", playing ? "Wiedergabe; Nadel auf der Platte" : "Gestoppt; Nadel angehoben");
+  };
+  const setPlayback = async playing => {
+    if (playing === playbackPlaying) {
+      updatePlaybackVisual(playing);
+      return;
+    }
+    if (await send("/toggle")) updatePlaybackVisual(playing);
+    else updatePlaybackVisual(playbackPlaying);
+  };
+  playerTonearm.addEventListener("pointerdown", event => {
+    if (playCard.classList.contains("hidden")) return;
+    event.preventDefault();
+    needleDrag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startAngle: playbackPlaying ? 60 : 0
+    };
+    playerTonearm.setPointerCapture(event.pointerId);
+    playerTonearm.classList.add("dragging");
+  });
+  playerTonearm.addEventListener("pointermove", event => {
+    if (!needleDrag || event.pointerId !== needleDrag.pointerId) return;
+    const sensitivity = 60 / Math.max(100, playerDeckWidth() * 0.42);
+    const angle = Math.max(0, Math.min(60, needleDrag.startAngle - (event.clientX - needleDrag.startX) * sensitivity));
+    playerTonearm.style.setProperty("--needle-angle", `${angle}deg`);
+    playerTonearm.setAttribute("aria-valuenow", String(Math.round(angle / 60 * 100)));
+  });
+  const finishNeedleDrag = async (event, cancelled = false) => {
+    if (!needleDrag || event.pointerId !== needleDrag.pointerId) return;
+    const angle = playerTonearm.style.getPropertyValue("--needle-angle");
+    const targetPlaying = cancelled ? playbackPlaying : (angle ? parseFloat(angle) >= 30 : playbackPlaying);
+    needleDrag = null;
+    if (playerTonearm.hasPointerCapture(event.pointerId)) playerTonearm.releasePointerCapture(event.pointerId);
+    await setPlayback(targetPlaying);
+  };
+  playerTonearm.addEventListener("pointerup", event => finishNeedleDrag(event));
+  playerTonearm.addEventListener("pointercancel", event => finishNeedleDrag(event, true));
+  playerTonearm.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      setPlayback(true);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      setPlayback(false);
+    }
+  });
   async function play(decoded) {
     if (!/^https?:\/\/open\.spotify\.com\/(track|episode)\/[A-Za-z0-9]+(?:\?[^\s]*)?$/.test(decoded)) {
       hideLoading();
@@ -92,23 +224,36 @@ document.addEventListener("DOMContentLoaded", () => {
       message("Das ist kein gültiger Spotify-Musiklink.", true);
       return;
     }
-    showLoading("Starte die Musik…");
+    showAppCard(playCard);
+    dropNeedle();
     const ok = await send("/play", {uri: decoded});
-    hideLoading();
     if (ok) {
       currentLink = decoded;
-      vinyl.classList.add("spinning");
-      toggleIcon.textContent = "Ⅱ";
-      document.getElementById("toggleButton").setAttribute("aria-label", "Pause");
-      showAppCard(playCard);
+      updatePlaybackVisual(true);
       message("Wiedergabe gestartet.");
     } else {
+      updatePlaybackVisual(false);
       showAppCard(scanCard);
     }
   }
   async function startScan() {
     scanningFromPlayer = !playCard.classList.contains("hidden");
-    showLoading("Kamera wird geöffnet…");
+    if (scanningFromPlayer) {
+      hideLoading();
+      const animateNeedleOff = playCard.classList.contains("needle-down");
+      playCard.classList.remove("needle-down");
+      const stopPlayback = playbackPlaying ? setPlayback(false) : Promise.resolve();
+      if (animateNeedleOff) {
+        await Promise.all([
+          stopPlayback,
+          new Promise(resolve => window.setTimeout(resolve, 900))
+        ]);
+      } else {
+        await stopPlayback;
+      }
+    } else {
+      showLoading("Kamera wird geöffnet…");
+    }
     turntable.classList.add("arming");
     try {
       const response = await fetch("/devices");
@@ -150,7 +295,6 @@ document.addEventListener("DOMContentLoaded", () => {
           await scanner.stop();
           reader.classList.remove("visible");
           if (navigator.vibrate) navigator.vibrate(80);
-          showLoading("QR-Code erkannt…");
           await play(text);
         }, () => {});
       scanning = true;
@@ -171,7 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
       message("Kamera nicht verfügbar. Verwende HTTPS oder localhost und erlaube den Kamerazugriff.", true);
     }
   }
-  scanButton.addEventListener("click", startScan);
+  scanButton?.addEventListener("click", startScan);
   document.getElementById("nextSongButton").addEventListener("click", () => {
     ensurePlayerFullscreen();
     startScan();
@@ -186,6 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("exitPlayer").addEventListener("click", async () => {
     await send("/stop");
+    updatePlaybackVisual(false);
     if (document.fullscreenElement) {
       try { await document.exitFullscreen(); } catch {}
     }
@@ -199,22 +344,15 @@ document.addEventListener("DOMContentLoaded", () => {
     scanning = false;
     turntable.classList.remove("arming");
     reader.classList.remove("visible");
-    if (scanningFromPlayer) await send("/stop");
+    if (scanningFromPlayer) {
+      await send("/stop");
+      updatePlaybackVisual(false);
+    }
     scanningFromPlayer = false;
     showAppCard(scanCard);
     if (document.fullscreenElement) {
       try { await document.exitFullscreen(); } catch {}
     }
     message("Scan abgebrochen.");
-  });
-  document.getElementById("toggleButton").addEventListener("click", async () => {
-    ensurePlayerFullscreen();
-    const result = await send("/toggle");
-    if (result) {
-      const paused = toggleIcon.textContent === "Ⅱ";
-      toggleIcon.textContent = paused ? "▶" : "Ⅱ";
-      vinyl.classList.toggle("spinning", !paused);
-      document.getElementById("toggleButton").setAttribute("aria-label", paused ? "Fortsetzen" : "Pause");
-    }
   });
 });
