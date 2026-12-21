@@ -178,8 +178,9 @@ document.addEventListener("DOMContentLoaded", () => {
       updatePlaybackVisual(playing);
       return;
     }
-    if (await send("/toggle")) updatePlaybackVisual(playing);
-    else updatePlaybackVisual(playbackPlaying);
+    const previousPlayback = playbackPlaying;
+    updatePlaybackVisual(playing);
+    if (!await send("/toggle")) updatePlaybackVisual(previousPlayback);
   };
   playerTonearm.addEventListener("pointerdown", event => {
     if (playCard.classList.contains("hidden")) return;
