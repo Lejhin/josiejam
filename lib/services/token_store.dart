@@ -2,8 +2,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class TokenStore {
   static const _refreshTokenKey = 'spotify_refresh_token';
-  static const _clientIdKey = 'spotify_client_id';
-  static const _redirectUriKey = 'spotify_redirect_uri';
 
   // PKCE transient state (survives redirect on same browser)
   static const _pendingStateKey = 'spotify_pending_state';
@@ -59,25 +57,4 @@ class TokenStore {
     await prefs.remove(_pendingRedirectUriKey);
   }
 
-  Future<String?> readClientId() async {
-    final prefs = await SharedPreferences.getInstance();
-    final v = prefs.getString(_clientIdKey);
-    return (v == null || v.isEmpty) ? null : v;
-  }
-
-  Future<void> saveClientId(String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_clientIdKey, value);
-  }
-
-  Future<String?> readRedirectUri() async {
-    final prefs = await SharedPreferences.getInstance();
-    final v = prefs.getString(_redirectUriKey);
-    return (v == null || v.isEmpty) ? null : v;
-  }
-
-  Future<void> saveRedirectUri(String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_redirectUriKey, value);
-  }
 }

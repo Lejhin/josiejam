@@ -41,15 +41,17 @@ flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080
 
 Dann im Browser öffnen: `http://127.0.0.1:8080/`
 
-Beim ersten Start in der App unter **Einstellungen** die **Spotify Client ID** und (falls nötig) die **Redirect URI** eintragen und speichern. Danach „Mit Spotify verbinden“.
+**Client ID** und **Redirect URI** werden nicht in der App eingegeben, sondern beim Build/Start per `--dart-define` gesetzt (siehe unten). Danach „Mit Spotify verbinden“.
 
-### Alternative: per dart-define
+### Konfiguration per dart-define / Secret
 
 ```bash
 flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080 \
   --dart-define=SPOTIFY_CLIENT_ID=DEINE_CLIENT_ID \
   --dart-define=SPOTIFY_REDIRECT_URI=http://127.0.0.1:8080/
 ```
+
+Im CI-Deploy (`.github/workflows/deploy.yml`) wird `SPOTIFY_CLIENT_ID` aus dem GitHub Actions **Secret** `SPOTIFY_CLIENT_ID` gesetzt und nicht ins Repository committed; `SPOTIFY_REDIRECT_URI` wird beim Build auf die deployte URL gesetzt.
 
 ## Build
 
@@ -75,7 +77,7 @@ Das Ergebnis liegt in `build/web/` (statische Dateien).
 
 ## Sicherheit
 
-- Keine Secrets im Code.
+- Keine Secrets im Code; Client ID und Redirect URI werden zur Build-Zeit injiziert (`--dart-define`, Client ID aus einem Secret).
 - Kein Client Secret (PKCE).
 - Keine Tokens in Logs.
 - Keine unnötigen externen Skripte.
@@ -85,7 +87,7 @@ Das Ergebnis liegt in `build/web/` (statische Dateien).
 
 - [ ] App über HTTPS (oder lokal) öffnen, als „Zum Home-Bildschirm“ hinzufügen.
 - [ ] Home-Bildschirm-Icon startet die App im Standalone-Modus.
-- [ ] Einstellungen: Client ID + Redirect URI eintragen, speichern.
+- [ ] Einstellungen: keine Konfiguration nötig (Client ID + Redirect URI kommen aus dem Build).
 - [ ] „Mit Spotify verbinden“ → Spotify-Login/Consent → Redirect zurück → Status „verbunden“.
 - [ ] Scan starten, Kamera-Berechtigung erlauben → QR (Spotify Track/Episode) scannen → Wiedergabe startet.
 - [ ] Während Wiedergabe „Nächstes“ → neuer Scan funktioniert; gleicher Code wird nicht doppelt ausgelöst.

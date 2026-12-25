@@ -9,7 +9,6 @@ import '../config.dart';
 import '../models/spotify_models.dart';
 import '../services/spotify_api_service.dart';
 import '../services/spotify_auth_service.dart';
-import '../services/token_store.dart';
 import 'create_stack_screen.dart';
 import 'settings_screen.dart';
 
@@ -18,12 +17,10 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.auth,
     required this.api,
-    required this.store,
   });
 
   final SpotifyAuthService auth;
   final SpotifyApiService api;
-  final TokenStore store;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -143,9 +140,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       web.window.location.href = url.toString();
     } on SpotifyAuthException catch (e) {
       _showSnack(e.message, error: true);
-      if (e.code == 'missing_client_id') {
-        _openSettings();
-      }
     } catch (e) {
       _showSnack('Verbindung konnte nicht gestartet werden: $e', error: true);
     }
@@ -167,13 +161,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SettingsScreen(
-          auth: widget.auth,
-          store: widget.store,
           connected: _connected,
-          onChanged: () async {
-            await widget.auth.loadFromStorage();
-            setState(() => _connected = widget.auth.hasRefreshToken);
-          },
           onLogout: _logout,
           onConnect: _connect,
         ),

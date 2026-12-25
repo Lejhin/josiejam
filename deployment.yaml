@@ -13,7 +13,8 @@ app:
   output_dir: build/web
 
 spotify:
-  # Werte in deployment.local.yaml oder als Env-Variablen setzen.
+  # Beide Werte werden per --dart-define in den Build injiziert (nicht in der App einstellbar).
+  # SPOTIFY_CLIENT_ID als Secret/Env-Variable setzen, nicht im Repo hinterlegen.
   client_id: "${SPOTIFY_CLIENT_ID}"
   redirect_uri: "${SPOTIFY_REDIRECT_URI}"
 

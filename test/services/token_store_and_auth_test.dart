@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:josiejam_app/config.dart';
+import 'package:josiejam_app/models/spotify_models.dart';
 import 'package:josiejam_app/services/spotify_auth_service.dart';
 import 'package:josiejam_app/services/token_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,8 +52,6 @@ void main() {
     setUp(() {
       SharedPreferences.setMockInitialValues({
         'spotify_refresh_token': 'old-refresh',
-        'spotify_client_id': 'cid123',
-        'spotify_redirect_uri': 'http://127.0.0.1:8080/',
       });
     });
 
@@ -77,7 +77,7 @@ void main() {
         );
       });
 
-      final auth = SpotifyAuthService(store: store, httpClient: client);
+      final auth = SpotifyAuthService(store: store, httpClient: client, clientId: 'cid123');
       await auth.loadFromStorage();
       final token = await auth.getValidAccessToken();
       expect(token, 'new-access');
@@ -100,7 +100,7 @@ void main() {
         );
       });
 
-      final auth = SpotifyAuthService(store: store, httpClient: client);
+      final auth = SpotifyAuthService(store: store, httpClient: client, clientId: 'cid123');
       await auth.loadFromStorage();
       await expectLater(
         () => auth.getValidAccessToken(),
@@ -124,13 +124,81 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       });
-      final auth = SpotifyAuthService(store: store, httpClient: client);
+      final auth = SpotifyAuthService(store: store, httpClient: client, clientId: 'cid123');
       await auth.loadFromStorage();
       final t1 = await auth.getValidAccessToken();
       expect(t1, 'access-1');
       final t2 = await auth.forceRefreshAccessToken();
       expect(t2, 'access-2');
       expect(calls, 2);
+    });
+  });
+
+  group('SpotifyAuthService client id from build config', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    test('authorize URL uses injected client id and stores pending auth', () async {
+      final store = TokenStore();
+      final auth = SpotifyAuthService(store: store, clientId: 'secret-cid');
+      final url = await auth.buildAuthorizeUrl();
+
+      expect(url.queryParameters['client_id'], 'secret-cid');
+      expect(url.queryParameters['response_type'], 'code');
+      expect(url.queryParameters['redirect_uri'], AppConfig.redirectUri);
+      final pending = await store.readPendingAuth();
+      expect(pending.state, url.queryParameters['state']);
+      expect(pending.verifier, isNotEmpty);
+      expect(pending.redirectUri, AppConfig.redirectUri);
+    });
+
+    test('callback exchanges code with injected client id', () async {
+      final store = TokenStore();
+      final auth = SpotifyAuthService(store: store, clientId: 'secret-cid');
+      final url = await auth.buildAuthorizeUrl();
+      final state = url.queryParameters['state']!;
+      final verifier = (await store.readPendingAuth()).verifier;
+
+      var calls = 0;
+      final client = MockClient((request) async {
+        calls++;
+        final body = request.bodyFields;
+        expect(body['client_id'], 'secret-cid');
+        expect(body['grant_type'], 'authorization_code');
+        expect(body['code'], 'auth-code');
+        expect(body['code_verifier'], verifier);
+        return http.Response(
+          jsonEncode({
+            'access_token': 'access',
+            'refresh_token': 'refresh',
+            'expires_in': 3600,
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final callbackAuth = SpotifyAuthService(
+        store: store,
+        httpClient: client,
+        clientId: 'secret-cid',
+      );
+      await callbackAuth.handleCallback(
+        Uri.parse('http://127.0.0.1:8080/?code=auth-code&state=$state'),
+      );
+      expect(calls, 1);
+      expect(await store.readRefreshToken(), 'refresh');
+    });
+
+    test('missing client id throws without prompting for user input', () async {
+      final auth = SpotifyAuthService(store: TokenStore(), clientId: '');
+      await expectLater(
+        () => auth.buildAuthorizeUrl(),
+        throwsA(predicate<SpotifyAuthException>(
+          (e) => e.code == 'missing_client_id' && e.message.contains('Build-Konfiguration'),
+        )),
+      );
     });
   });
 }

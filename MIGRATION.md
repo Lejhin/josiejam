@@ -57,7 +57,7 @@ Stand: Analyse des bestehenden Flask-Projekts (`JosieJam/`).
 - **Kein Backend/keine serverseitige DB:** erfüllt durch PKCE + lokale Token-Speicherung.
 - **PKCE ohne Client Secret:** wird umgesetzt.
 - **`state` prüfen; `code_verifier`+`state` über Redirect speichern:** wird umgesetzt.
-- **Redirect URI konfigurierbar (lokal `http://127.0.0.1:PORT/`):** wird über Konstante/`--dart-define`/UI-Einstellung konfigurierbar gemacht (Default lokal).
+- **Redirect URI konfigurierbar (lokal `http://127.0.0.1:PORT/`):** wird über `--dart-define` beim Build gesetzt (Default lokal), nicht in der UI. Die **Client ID** wird ausschließlich über `--dart-define` aus einem Build-Secret injiziert (keine UI-Eingabe).
 - **Refresh Token in `shared_preferences`:** ja.
 - **Access Token vor Ablauf oder einmal bei 401 erneuern:** ja.
 - **`invalid_grant` → Token löschen + Login anzeigen:** ja.
@@ -94,7 +94,7 @@ JosieJam/                   # Flutter-Web-App (Repo-Root)
   lib/
     main.dart
     app.dart
-    config.dart             # Redirect/ClientId/Scopes (konfigurierbar)
+    config.dart             # Redirect/Scopes + ClientId (Build-Secret via dart-define)
     models/
     services/
       spotify_auth_service.dart   # PKCE + Token storage/refresh

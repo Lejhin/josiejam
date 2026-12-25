@@ -8,11 +8,16 @@ import 'pkce.dart';
 import 'token_store.dart';
 
 class SpotifyAuthService {
-  SpotifyAuthService({required this.store, http.Client? httpClient})
-      : _http = httpClient ?? http.Client();
+  SpotifyAuthService({
+    required this.store,
+    http.Client? httpClient,
+    String? clientId,
+  })  : _http = httpClient ?? http.Client(),
+        _clientId = clientId ?? AppConfig.clientId;
 
   final TokenStore store;
   final http.Client _http;
+  final String _clientId;
 
   String? _accessToken;
   DateTime? _expiresAt;
@@ -29,27 +34,14 @@ class SpotifyAuthService {
     _refreshToken = await store.readRefreshToken();
   }
 
-  String get clientIdSync => AppConfig.clientId; // may be empty -> caller checks
-  Future<String> resolveClientId() async {
-    if (AppConfig.clientId.isNotEmpty) return AppConfig.clientId;
-    return (await store.readClientId()) ?? '';
-  }
-
-  Future<String> resolveRedirectUri() async {
-    final stored = await store.readRedirectUri();
-    if (stored != null && stored.isNotEmpty) return stored;
-    return AppConfig.defaultRedirectUri;
-  }
-
   Future<Uri> buildAuthorizeUrl() async {
-    final clientId = await resolveClientId();
-    if (clientId.isEmpty) {
+    if (_clientId.isEmpty) {
       throw const SpotifyAuthException(
         'missing_client_id',
-        'Spotify Client ID fehlt. Bitte in den Einstellungen eintragen.',
+        'Spotify Client ID fehlt in der Build-Konfiguration (Secret nicht gesetzt).',
       );
     }
-    final redirectUri = await resolveRedirectUri();
+    final redirectUri = AppConfig.redirectUri;
     final pkce = Pkce.create();
     final state = Pkce.generateState();
     await store.savePendingAuth(
@@ -58,7 +50,7 @@ class SpotifyAuthService {
       redirectUri: redirectUri,
     );
     return Uri.parse(AppConfig.spotifyAuthUrl).replace(queryParameters: {
-      'client_id': clientId,
+      'client_id': _clientId,
       'response_type': 'code',
       'redirect_uri': redirectUri,
       'scope': AppConfig.scopes,
@@ -108,12 +100,11 @@ class SpotifyAuthService {
       );
     }
 
-    final clientId = await resolveClientId();
-    if (clientId.isEmpty) {
+    if (_clientId.isEmpty) {
       await store.clearPendingAuth();
       throw const SpotifyAuthException(
         'missing_client_id',
-        'Spotify Client ID fehlt. Bitte in den Einstellungen eintragen.',
+        'Spotify Client ID fehlt in der Build-Konfiguration (Secret nicht gesetzt).',
       );
     }
 
@@ -121,7 +112,7 @@ class SpotifyAuthService {
       Uri.parse(AppConfig.spotifyTokenUrl),
       headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
       body: {
-        'client_id': clientId,
+        'client_id': _clientId,
         'grant_type': 'authorization_code',
         'code': code,
         'redirect_uri': pending.redirectUri!,
@@ -206,14 +197,13 @@ class SpotifyAuthService {
     final refresh = _refreshToken;
     if (refresh == null || refresh.isEmpty) return null;
 
-    final clientId = await resolveClientId();
-    if (clientId.isEmpty) return null;
+    if (_clientId.isEmpty) return null;
 
     final response = await _http.post(
       Uri.parse(AppConfig.spotifyTokenUrl),
       headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
       body: {
-        'client_id': clientId,
+        'client_id': _clientId,
         'grant_type': 'refresh_token',
         'refresh_token': refresh,
       },

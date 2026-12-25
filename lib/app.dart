@@ -44,7 +44,7 @@ class _JosieJamAppState extends State<JosieJamApp> {
           elevation: 0,
         ),
       ),
-      home: HomeScreen(auth: _auth, api: _api, store: _store),
+      home: HomeScreen(auth: _auth, api: _api),
     );
   }
 }
