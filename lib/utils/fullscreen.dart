@@ -23,8 +23,8 @@ Future<void> requestFullscreen() async {
   try {
     await web.document.documentElement!.requestFullscreen().toDart;
     return;
-  } catch (_) {
-    // Safari kennt teilweise nur die WebKit-Variante.
+  } catch (e) {
+    debugPrint('Fullscreen Fehler: $e');
   }
   try {
     await _webkitRequestFullscreen().toDart;
@@ -42,4 +42,19 @@ Future<void> exitFullscreen() async {
   try {
     await _webkitExitFullscreen().toDart;
   } catch (_) {}
+}
+
+Future<bool> ensureCameraPermission() async {
+  try {
+    final stream = await web.window.navigator.mediaDevices
+        .getUserMedia(web.MediaStreamConstraints(video: true.toJS))
+        .toDart;
+    for (final track in stream.getTracks().toDart) {
+      track.stop(); // nur die Erlaubnis holen, Kamera wieder freigeben
+    }
+    return true;
+  } catch (e) {
+    debugPrint('Kamera-Erlaubnis fehlgeschlagen: $e');
+    return false;
+  }
 }

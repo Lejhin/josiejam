@@ -248,7 +248,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (!mounted) return;
       final nowPlaying = msg.contains('fortgesetzt');
       setState(() => _setVisualPlaying(nowPlaying));
-      _showToast(nowPlaying ? 'Wiedergabe fortgesetzt.' : 'Wiedergabe gestoppt.');
     } on SpotifyApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -273,6 +272,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     if (_scanning || _scanStartPending) return;
     if (!_connected) {
       _showConnectDialog();
+      return;
+    }
+    _scanStartPending = true; // verhindert Doppelklicks
+    final allowed = await ensureCameraPermission();
+    if (!mounted) return;
+    if (!allowed) {
+      _scanStartPending = false;
+      _showToast('Bitte erlaube den Kamerazugriff.', error: true);
       return;
     }
 
@@ -321,7 +328,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     await requestFullscreen();
     if (!mounted || generation != _scanGeneration) return;
     setState(() => _scanStartPending = false);
-    _showToast('Kamera aktiv – QR-Code scannen.');
   }
 
   Future<void> _disposeScanner() async {
@@ -349,10 +355,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     });
     if (returnToPlayer) {
       if (resumePlayback) await _setPlayback(true);
-      _showToast('Scan abgebrochen. Wiedergabe läuft weiter.');
     } else {
       await exitFullscreen();
-      _showToast('Scan abgebrochen.');
     }
   }
 
@@ -416,7 +420,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         _discEnter = false;
         _handlingScan = false;
       });
-      _showToast('Wiedergabe gestartet.');
     } on SpotifyApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -553,18 +556,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ],
             ),
           ),
-        ),
-        IconButton(
-          tooltip: 'Create Stack',
-          onPressed: _openCreateStack,
-          icon: const Icon(Icons.library_music_outlined,
-              color: Color(0xFF315344)),
-        ),
-        IconButton(
-          tooltip: 'Einstellungen',
-          onPressed: _openSettings,
-          icon: const Icon(Icons.settings_outlined,
-              color: Color(0xFF315344)),
         ),
       ],
     );

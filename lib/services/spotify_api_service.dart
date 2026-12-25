@@ -83,10 +83,13 @@ class SpotifyApiService {
       throw SpotifyApiException(response.statusCode, msg);
     }
 
-    if (response.body.isEmpty) return null;
-    final decoded = jsonDecode(response.body);
-    if (decoded is Map<String, dynamic>) return decoded;
-    return {'value': decoded};
+    // Bei PUT (play/pause) interessiert nur der Statuscode
+    if (method == 'GET' && response.body.isNotEmpty) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) return decoded;
+      return {'value': decoded};
+    }
+    return null;
   }
 
   String _messageForError(http.Response response) {

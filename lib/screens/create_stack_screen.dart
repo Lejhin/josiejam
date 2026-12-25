@@ -65,114 +65,139 @@ class _CreateStackScreenState extends State<CreateStackScreen> {
     }
   }
 
+  // Layout wie build_stack_pdf() aus dem Flask-Projekt
+  static const _columns = 4;
+  static const _rows = 3;
+  static const double _margin = 18;
+
   Future<Uint8List> _buildPdf(List<SpotifyTrack> tracks) async {
-    final doc = pw.Document();
-    const columns = 4;
-    const rows = 3;
-    const perPage = columns * rows;
-    final pageFormat = PdfPageFormat.a4.landscape;
+    // Eigene Schrift, damit auch Sonderzeichen in Titeln funktionieren
+    final doc = pw.Document(
+      theme: pw.ThemeData.withFont(
+        base: await PdfGoogleFonts.robotoRegular(),
+        bold: await PdfGoogleFonts.robotoBold(),
+      ),
+    );
+    final format = PdfPageFormat.a4.landscape;
+    final cardW = (format.width - 2 * _margin) / _columns;
+    final cardH = (format.height - 2 * _margin) / _rows;
+    const perPage = _columns * _rows;
 
     for (var start = 0; start < tracks.length; start += perPage) {
-      final batch = tracks.sublist(start, (start + perPage).clamp(0, tracks.length));
+      final batch = tracks.skip(start).take(perPage).toList();
 
-      // Front page: QR codes
-      doc.addPage(
-        pw.Page(
-          pageFormat: pageFormat,
-          margin: const pw.EdgeInsets.all(18),
-          build: (context) {
-            return pw.GridView(
-              crossAxisCount: columns,
-              childAspectRatio: (pageFormat.availableWidth / columns) / (pageFormat.availableHeight / rows),
-              children: List.generate(perPage, (index) {
-                if (index >= batch.length) {
-                  return pw.Container(decoration: _cardDecoration());
-                }
-                final track = batch[index];
-                return pw.Container(
-                  decoration: _cardDecoration(),
-                  padding: const pw.EdgeInsets.all(8),
-                  child: pw.Center(
-                    child: pw.BarcodeWidget(
-                      data: track.url.isNotEmpty ? track.url : 'https://open.spotify.com/',
-                      barcode: pw.Barcode.qrCode(),
-                      width: 120,
-                      height: 120,
-                      drawText: false,
-                    ),
-                  ),
-                );
-              }),
-            );
-          },
-        ),
-      );
+      // Vorderseite: QR-Codes
+      doc.addPage(_gridPage(format, cardW, cardH, batch,
+          mirrorRows: false, card: (t) => _front(t, cardW, cardH)));
 
-      // Back page: mirrored rows for long-edge duplex
-      doc.addPage(
-        pw.Page(
-          pageFormat: pageFormat,
-          margin: const pw.EdgeInsets.all(18),
-          build: (context) {
-            final reordered = <SpotifyTrack?>[];
-            for (var row = 0; row < rows; row++) {
-              final sourceRow = rows - 1 - row; // mirror rows
-              for (var col = 0; col < columns; col++) {
-                final idx = sourceRow * columns + col;
-                reordered.add(idx < batch.length ? batch[idx] : null);
-              }
-            }
-            return pw.GridView(
-              crossAxisCount: columns,
-              childAspectRatio: (pageFormat.availableWidth / columns) / (pageFormat.availableHeight / rows),
-              children: reordered.map((track) {
-                if (track == null) return pw.Container(decoration: _cardDecoration());
-                final artists = track.artists.join(', ');
-                return pw.Container(
-                  decoration: _cardDecoration(),
-                  padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  child: pw.Column(
-                    mainAxisAlignment: pw.MainAxisAlignment.center,
-                    children: [
-                      pw.Text(
-                        track.name,
-                        textAlign: pw.TextAlign.center,
-                        style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
-                        maxLines: 3,
-                      ),
-                      pw.SizedBox(height: 4),
-                      pw.Container(height: 0.6, width: 60, color: PdfColors.grey500),
-                      pw.SizedBox(height: 6),
-                      pw.Text(
-                        track.releaseYear.isNotEmpty ? track.releaseYear : '—',
-                        style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
-                      ),
-                      pw.SizedBox(height: 6),
-                      pw.Container(height: 0.6, width: 60, color: PdfColors.grey500),
-                      pw.SizedBox(height: 4),
-                      pw.Text(
-                        artists,
-                        textAlign: pw.TextAlign.center,
-                        style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
-                        maxLines: 2,
-                      ),
-                    ],
+      // Rückseite: Zeilen gespiegelt (Duplex, lange Kante)
+      doc.addPage(_gridPage(format, cardW, cardH, batch,
+          mirrorRows: true, card: (t) => _back(t, cardW, cardH)));
+    }
+    return doc.save();
+  }
+
+  pw.Page _gridPage(
+    PdfPageFormat format,
+    double cardW,
+    double cardH,
+    List<SpotifyTrack> batch, {
+    required bool mirrorRows,
+    required pw.Widget Function(SpotifyTrack) card,
+  }) {
+    return pw.Page(
+      pageFormat: format,
+      margin: const pw.EdgeInsets.all(_margin),
+      build: (_) => pw.Column(
+        children: List.generate(_rows, (row) {
+          final sourceRow = mirrorRows ? _rows - 1 - row : row;
+          return pw.Row(
+            children: List.generate(_columns, (col) {
+              final i = sourceRow * _columns + col;
+              return pw.Container(
+                width: cardW,
+                height: cardH,
+                // gestrichelte Schnittlinien
+                foregroundDecoration: pw.BoxDecoration(
+                  border: pw.Border.all(
+                    color: PdfColors.grey600,
+                    width: 0.5,
+                    style: pw.BorderStyle.dashed,
                   ),
-                );
-              }).toList(),
-            );
-          },
+                ),
+                child: i < batch.length ? card(batch[i]) : null,
+              );
+            }),
+          );
+        }),
+      ),
+    );
+  }
+
+  pw.Widget _front(SpotifyTrack track, double cardW, double cardH) {
+    final size = (cardW < cardH ? cardW : cardH) * 0.82;
+    return pw.Center(
+      child: pw.BarcodeWidget(
+        data: track.url.isNotEmpty ? track.url : 'https://open.spotify.com/',
+        barcode: pw.Barcode.qrCode(),
+        width: size,
+        height: size,
+        drawText: false,
+      ),
+    );
+  }
+
+  pw.Widget _back(SpotifyTrack track, double cardW, double cardH) {
+    final textWidth = cardW * 0.72;
+
+    // Zone in Anteilen der Kartenhöhe, von oben gemessen
+    pw.Widget zone(double top, double height, String text, double fontSize) {
+      return pw.Positioned(
+        left: (cardW - textWidth) / 2,
+        top: cardH * top,
+        child: pw.SizedBox(
+          width: textWidth,
+          height: cardH * height,
+          child: pw.Center(
+            child: pw.FittedBox(
+              fit: pw.BoxFit.scaleDown,
+              child: pw.SizedBox(
+                width: textWidth,
+                child: pw.Text(
+                  text,
+                  textAlign: pw.TextAlign.center,
+                  style: pw.TextStyle(
+                    fontSize: fontSize,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       );
     }
 
-    return doc.save();
-  }
+    pw.Widget line(double top) => pw.Positioned(
+          left: cardW * 0.18,
+          top: cardH * top,
+          child: pw.Container(
+              width: cardW * 0.64, height: 0.6, color: PdfColors.grey500),
+        );
 
-  pw.BoxDecoration _cardDecoration() {
-    return pw.BoxDecoration(
-      border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
-      color: PdfColors.white,
+    return pw.SizedBox(
+      width: cardW,
+      height: cardH,
+      child: pw.Stack(
+        children: [
+          zone(0.14, 0.18, track.name, 15),
+          line(0.37),
+          zone(0.39, 0.22,
+              track.releaseYear.isNotEmpty ? track.releaseYear : '—', 30),
+          line(0.63),
+          zone(0.68, 0.18, track.artists.join(', '), 13),
+        ],
+      ),
     );
   }
 
