@@ -211,12 +211,6 @@ class _CreateStackScreenState extends State<CreateStackScreen> {
                 : const Icon(Icons.picture_as_pdf_outlined),
             label: Text(_busy ? 'PDF wird erstellt…' : 'PDF erstellen / öffnen'),
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'Hinweis: Playlist-Berechtigungen müssen beim Spotify-Login erteilt sein. '
-            'Wenn eine Playlist nicht lädt, verbinde Spotify in den Einstellungen neu.',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
-          ),
         ],
       ),
     );

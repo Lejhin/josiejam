@@ -41,9 +41,7 @@ dependencies:
   web: ^1.1.2
   pdf: ^3.14.0
   qr: ^3.0.3
-  widgets_to_image: ^2.0.1
   printing: ^6.0.0
-  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
@@ -65,6 +63,29 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+
+  fonts:
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/DMSans-700.ttf
+          weight: 700
+    - family: GreatVibes
+      fonts:
+        - asset: assets/fonts/GreatVibes-400.ttf
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-500.ttf
+          weight: 500
+        - asset: assets/fonts/SpaceGrotesk-600.ttf
+          weight: 600
+        - asset: assets/fonts/SpaceGrotesk-700.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

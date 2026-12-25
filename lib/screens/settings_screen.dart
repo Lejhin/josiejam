@@ -72,30 +72,6 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Hinweise', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                  SizedBox(height: 8),
-                  Text('• Client ID und Redirect URI werden beim Build konfiguriert und sind hier nicht änderbar.'),
-                  SizedBox(height: 4),
-                  Text('• Es wird kein Client Secret benötigt (PKCE).'),
-                  SizedBox(height: 4),
-                  Text('• Spotify Premium ist für Wiedergabe über die API erforderlich.'),
-                  SizedBox(height: 4),
-                  Text('• Development Mode: Dein Spotify-Konto muss im Dashboard unter "User Management" freigeschaltet sein.'),
-                  SizedBox(height: 4),
-                  Text('• Nach ~6 Monaten Inaktivität kann der Refresh Token ablaufen; dann bitte neu verbinden.'),
-                  SizedBox(height: 4),
-                  Text('• Tokens werden nur lokal auf diesem Gerät gespeichert (shared_preferences).'),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );

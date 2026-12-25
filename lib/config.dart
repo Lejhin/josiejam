@@ -1,14 +1,17 @@
 class AppConfig {
-  /// Injected at build time as a secret (e.g. --dart-define=SPOTIFY_CLIENT_ID=...
-  /// from GitHub Actions secrets). Not configurable by the user in the app.
+  /// Öffentliche Spotify-OAuth-Client-ID (kein Secret; PKCE nutzt kein
+  /// Client Secret). Kann beim Build mit `--dart-define=SPOTIFY_CLIENT_ID=...`
+  /// überschrieben werden, damit lokale Builds ohne zusätzliche Flags
+  /// direkt „Mit Spotify verbinden“ nutzen können.
   static const String clientId = String.fromEnvironment(
     'SPOTIFY_CLIENT_ID',
-    defaultValue: '',
+    defaultValue: '5b326138b0d64461a7c3965de07ef2cd',
   );
 
   /// Injected at build time (--dart-define=SPOTIFY_REDIRECT_URI=...).
   /// Must match the URI registered in the Spotify Dashboard.
-  /// For local dev: http://127.0.0.1:8080/
+  /// For local dev: http://127.0.0.1:8080/ (bei localhost/127.0.0.1 wird
+  /// der Port automatisch aus der aktuellen Adresse übernommen).
   static const String redirectUri = String.fromEnvironment(
     'SPOTIFY_REDIRECT_URI',
     defaultValue: 'http://127.0.0.1:8080/',

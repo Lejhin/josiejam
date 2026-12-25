@@ -41,9 +41,9 @@ flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080
 
 Dann im Browser öffnen: `http://127.0.0.1:8080/`
 
-**Client ID** und **Redirect URI** werden nicht in der App eingegeben, sondern beim Build/Start per `--dart-define` gesetzt (siehe unten). Danach „Mit Spotify verbinden“.
+Danach „Mit Spotify verbinden“. Die öffentliche Spotify-Client-ID ist als Default hinterlegt (kein Client Secret), die Redirect URI wird auf `localhost`/`127.0.0.1` automatisch mit dem verwendeten Port gesetzt. Im Spotify Dashboard muss die jeweilige Redirect URI (z. B. `http://127.0.0.1:8080/`) als erlaubte URI eingetragen sein.
 
-### Konfiguration per dart-define / Secret
+### Optional: eigene Werte per dart-define
 
 ```bash
 flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080 \
@@ -90,7 +90,9 @@ Das Ergebnis liegt in `build/web/` (statische Dateien).
 - [ ] Einstellungen: keine Konfiguration nötig (Client ID + Redirect URI kommen aus dem Build).
 - [ ] „Mit Spotify verbinden“ → Spotify-Login/Consent → Redirect zurück → Status „verbunden“.
 - [ ] Scan starten, Kamera-Berechtigung erlauben → QR (Spotify Track/Episode) scannen → Wiedergabe startet.
+- [ ] Beim Scan wechselt die App in den Vollbildmodus (keine Now-Playing/Notification-Leiste sichtbar).
 - [ ] Während Wiedergabe „Nächstes“ → neuer Scan funktioniert; gleicher Code wird nicht doppelt ausgelöst.
+- [ ] Nadel per Drag nach links/rechts ziehen → Wiedergabe startet/stoppt (ohne zusätzliche Buttons).
 - [ ] Play/Pause/Stop funktionieren; bei fehlendem aktiven Gerät verständliche Meldung.
 - [ ] App neu starten (komplett schließen/öffnen): Verbindung bleibt (Refresh Token).
 - [ ] Logout: Tokens gelöscht, Verbindung weg, erneuter Login nötig.

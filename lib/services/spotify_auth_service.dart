@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
@@ -38,10 +39,10 @@ class SpotifyAuthService {
     if (_clientId.isEmpty) {
       throw const SpotifyAuthException(
         'missing_client_id',
-        'Spotify Client ID fehlt in der Build-Konfiguration (Secret nicht gesetzt).',
+        'Spotify Client ID fehlt in der Build-Konfiguration.',
       );
     }
-    final redirectUri = AppConfig.redirectUri;
+    final redirectUri = _resolveRedirectUri();
     final pkce = Pkce.create();
     final state = Pkce.generateState();
     await store.savePendingAuth(
@@ -59,6 +60,20 @@ class SpotifyAuthService {
       'code_challenge': pkce.challenge,
       'show_dialog': 'true',
     });
+  }
+
+  /// Bei lokaler Entwicklung auf localhost/127.0.0.1 den tatsächlichen Port
+  /// verwenden, damit `flutter run -d web-server --web-port ...` ohne
+  /// `--dart-define` funktioniert. Auf deployten Seiten gilt der Built-Wert.
+  String _resolveRedirectUri() {
+    const configured = AppConfig.redirectUri;
+    if (kIsWeb && configured == 'http://127.0.0.1:8080/') {
+      final current = Uri.base;
+      if (current.host == '127.0.0.1' || current.host == 'localhost') {
+        return '${current.origin}/';
+      }
+    }
+    return configured;
   }
 
   /// Handles redirect callback params. Returns true if login completed.
@@ -104,7 +119,7 @@ class SpotifyAuthService {
       await store.clearPendingAuth();
       throw const SpotifyAuthException(
         'missing_client_id',
-        'Spotify Client ID fehlt in der Build-Konfiguration (Secret nicht gesetzt).',
+        'Spotify Client ID fehlt in der Build-Konfiguration.',
       );
     }
 

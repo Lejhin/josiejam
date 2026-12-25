@@ -4,6 +4,7 @@ import 'screens/home_screen.dart';
 import 'services/spotify_api_service.dart';
 import 'services/spotify_auth_service.dart';
 import 'services/token_store.dart';
+import 'theme/josiejam_theme.dart';
 
 class JosieJamApp extends StatefulWidget {
   const JosieJamApp({super.key});
@@ -27,21 +28,26 @@ class _JosieJamAppState extends State<JosieJamApp> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF1DB954),
-      brightness: Brightness.light,
-    );
     return MaterialApp(
       title: 'JosieJam',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: colorScheme,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: JColors.forest,
+          brightness: Brightness.light,
+        ),
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFE4E6DF),
+        fontFamily: 'DMSans',
+        scaffoldBackgroundColor: JColors.bg,
+        textTheme: const TextTheme(
+          bodyMedium: JTextStyles.body,
+          titleLarge: JTextStyles.title,
+        ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFE4E6DF),
-          foregroundColor: Color(0xFF1A1A1A),
+          backgroundColor: JColors.bg,
+          foregroundColor: JColors.text,
           elevation: 0,
+          titleTextStyle: JTextStyles.heading,
         ),
       ),
       home: HomeScreen(auth: _auth, api: _api),
