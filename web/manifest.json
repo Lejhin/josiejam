@@ -1,0 +1,35 @@
+{
+  "name": "JosieJam",
+  "short_name": "JosieJam",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#E4E6DF",
+  "theme_color": "#E4E6DF",
+  "description": "JosieJam – Spotify QR scannen und abspielen.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

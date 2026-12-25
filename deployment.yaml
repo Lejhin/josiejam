@@ -1,0 +1,23 @@
+# JosieJam – Deployment-Konfiguration (Template, SAFE TO COMMIT)
+# Echte Werte NICHT hier eintragen.
+# Lege stattdessen lokal `deployment.local.yaml` an (wird von Git ignoriert)
+# oder übergib Werte als Build-Umgebungsvariablen.
+
+app:
+  name: josiejam
+  build_dir: .
+  build_command: >-
+    flutter build web --release
+    --dart-define=SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID}
+    --dart-define=SPOTIFY_REDIRECT_URI=${SPOTIFY_REDIRECT_URI}
+  output_dir: build/web
+
+spotify:
+  # Werte in deployment.local.yaml oder als Env-Variablen setzen.
+  client_id: "${SPOTIFY_CLIENT_ID}"
+  redirect_uri: "${SPOTIFY_REDIRECT_URI}"
+
+web:
+  # Statisches Hosting: gesamten Inhalt von build/web ausliefern.
+  # SPA-Fallback auf index.html aktivieren, falls der Host Pfad-Routing nutzt.
+  spa_fallback: true

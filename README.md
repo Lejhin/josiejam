@@ -1,55 +1,101 @@
 # JosieJam
 
-Kleiner lokaler Python-Webserver mit QR-Scanner, Spotify-Anmeldung und Wiedergabe von Track-/Episode-Links. Die Oberfläche zeigt keine Titel- oder Künstlerdaten.
+JosieJam ist jetzt eine **Flutter-Web-App** (statische Seite, ohne eigenes Backend).  
+## Funktionen
 
-## Einrichtung
+- Spotify verbinden per **Authorization Code Flow mit PKCE** (kein Client Secret)
+- QR-Codes mit der Kamera scannen (Rückkamera) und Spotify-Track/Episode abspielen
+- Wiedergabe steuern (Play/Pause, Nächstes, Stop)
+- „Create Stack“: Playlist-Link → druckbares PDF (QR vorne, Titel/Interpret/Jahr hinten, A4 quer, 4×3, Duplex lange Kante)
+- Tokens nur lokal auf dem Gerät (`shared_preferences`), Logout löscht alle gespeicherten Tokens
+- PWA/Manifest/Icons für „Zum Home-Bildschirm“ (iPad/iPhone/Safari)
 
-1. Python 3.10+ installieren und Umgebung einrichten:
-   ```sh
-   python -m venv .venv
-   .venv/bin/pip install -r requirements.txt
-   ```
-2. Im [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) eine App erstellen. Als Redirect URI exakt `http://127.0.0.1:5000/callback` hinzufügen.
-3. Variablen aus `.env.example` in der Shell setzen (oder eine `.env` mit einem geeigneten Loader verwenden). `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, eine stabile, zufällige `FLASK_SECRET` und eine stabile, zufällige `TOKEN_ENCRYPTION_KEY` sind erforderlich.
-4. Abhängigkeiten installieren: `.venv/bin/pip install -r requirements.txt`.
-5. Server starten: `.venv/bin/python app.py`; anschließend `http://127.0.0.1:5000` öffnen und ein lokales Benutzerkonto anlegen.
-6. Spotify verbinden und die Wiedergabe auf einem aktiven Spotify-Gerät starten. Spotify Premium ist für die Wiedergabe per Web API erforderlich.
+## Voraussetzungen
 
-## Create Stack
+- Flutter (stable), Web-Support aktiviert
+- Ein Spotify-Developer-App-Eintrag
+- Spotify Premium (für Wiedergabe über die Spotify Web API)
+- Für Kamera im Browser: sicherer Kontext (**HTTPS** oder `http://127.0.0.1:<PORT>/`)
 
-Im Burger-Menü **Create Stack** öffnen, einen Spotify-Playlist-Link und optional ein Logo hochladen. Die App erstellt ein PDF mit neun Karten pro A4-Seite: QR-Code plus Logo vorne, Songname/Interpret/Erscheinungsjahr hinten. Für beidseitigen Druck ist „an langer Kante wenden“ vorgesehen. Nach dem Hinzufügen der Playlist-Berechtigungen Spotify einmal unter Einstellungen neu verbinden.
+## Spotify Dashboard einrichten
 
-## Als App installieren
+1. [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) öffnen und eine App anlegen.
+2. In der App unter Redirect URIs **exakt** die URI eintragen, unter der die Web-App läuft, z. B.:
+   - lokal: `http://127.0.0.1:8080/`
+3. **Kein Client Secret** in der App hinterlegen/verwenden (PKCE). Nur die **Client ID** wird benötigt.
+4. Im Development Mode dein Spotify-Konto unter „User Management“ freischalten (sonst 403).
 
-JosieJam ist als PWA vorbereitet. Öffne sie über HTTPS und installiere sie über das Browser-Menü („Zum Home-Bildschirm“). Auf iOS: in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Die PWA benötigt weiterhin eine Netzwerkverbindung zum Server für Anmeldung und Spotify.
+Benötigte Scopes (werden von der App angefragt):
 
-Kamera-Zugriff funktioniert im Browser nur in einem sicheren Kontext: `localhost`/`127.0.0.1` oder HTTPS. Für Zugriff von einem anderen Gerät HTTPS einrichten.
+- `user-modify-playback-state`
+- `user-read-playback-state`
+- `playlist-read-private`
+- `playlist-read-collaborative`
 
-### HTTPS für lokale Geräte und Tailscale
+## Lokal starten
 
-`localhost` ist für Browser ein sicherer Kontext, LAN-IP-Adressen dagegen nicht. Für Kamerazugriff über LAN muss die App über HTTPS laufen und das Zertifikat auf dem Gerät als vertrauenswürdig installiert sein. Eine einfache Variante im Heimnetz ist eine lokale CA mit [mkcert](https://github.com/FiloSottile/mkcert):
-
-```sh
-mkcert -install
-mkcert -cert-file cert.pem -key-file key.pem <LAN-IP> localhost 127.0.0.1
+```bash
+flutter pub get
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080
 ```
 
-Setze anschließend in `.env`:
+Dann im Browser öffnen: `http://127.0.0.1:8080/`
 
-```env
-HOST=0.0.0.0
-PORT=5000
-SPOTIFY_REDIRECT_URI=https://<LAN-IP>:5000/callback
-SSL_CERT_FILE=/absoluter/pfad/zu/cert.pem
-SSL_KEY_FILE=/absoluter/pfad/zu/key.pem
+Beim ersten Start in der App unter **Einstellungen** die **Spotify Client ID** und (falls nötig) die **Redirect URI** eintragen und speichern. Danach „Mit Spotify verbinden“.
+
+### Alternative: per dart-define
+
+```bash
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080 \
+  --dart-define=SPOTIFY_CLIENT_ID=DEINE_CLIENT_ID \
+  --dart-define=SPOTIFY_REDIRECT_URI=http://127.0.0.1:8080/
 ```
 
-Trage dieselbe HTTPS-Redirect-URI auch im Spotify Developer Dashboard ein und starte den Server neu. Auf dem Handy muss das mkcert-Root-Zertifikat als vertrauenswürdige CA installiert werden; andernfalls kann der Browser die Kamera trotz HTTPS verweigern. Für wechselnde LAN-IP-Adressen einen stabilen lokalen DNS-Namen verwenden und diesen ebenfalls ins Zertifikat aufnehmen.
+## Build
 
-Für Tailnet-Geräte kann alternativ Tailscale Serve als HTTPS-Proxy verwendet werden; dafür müssen beide Geräte im Tailnet und HTTPS-Zertifikate in Tailscale aktiviert sein.
+```bash
+flutter analyze
+flutter test
+flutter build web --release
+```
 
-## Token-Sicherheit
+Das Ergebnis liegt in `build/web/` (statische Dateien).
 
-SQLite speichert pro lokalem Benutzer einen zufälligen Salt sowie Zugriffstoken und Refresh-Token AES-256-GCM-verschlüsselt. Der AES-Schlüssel wird mit scrypt aus `TOKEN_ENCRYPTION_KEY` und dem Salt abgeleitet. Das Benutzerpasswort wird nicht in der Session gespeichert; im signierten Flask-Session-Cookie liegt nur die Benutzer-ID. Tokens bleiben pro Benutzerkonto getrennt. `TOKEN_ENCRYPTION_KEY` muss stabil und geheim bleiben: Bei Verlust oder Änderung können gespeicherte Tokens nicht mehr entschlüsselt werden; wer Schlüssel und Datenbank erlangt, kann alle Tokens entschlüsseln. `users.db` und Backups enthalten vertrauliche Daten und sollten nicht veröffentlicht oder geteilt werden.
+## Verhalten / Hinweise
 
-Die App sollte nur lokal bzw. hinter einer abgesicherten HTTPS-Konfiguration betrieben werden. OAuth-Client-Secret und `FLASK_SECRET` nicht veröffentlichen.
+- **Redirect/State/PKCE:** `state` wird geprüft; `code_verifier` und `state` werden über den Redirect hinweg lokal gespeichert.
+- **Token-Speicherung:** Refresh Token lokal pro Gerät in `shared_preferences`. Access Token nur im Speicher.
+- **Refresh:** Access Token wird vor Ablauf erneuert; bei 401 wird einmal erneuert und der Request wiederholt.
+- **`invalid_grant`** (abgelaufen/widerrufen, u. a. nach längerer Inaktivität): Tokens werden gelöscht, Nutzer muss neu verbinden.
+- **403:** Hinweis, dass das Konto ggf. im Spotify Dashboard nicht freigeschaltet ist (Development Mode).
+- **429:** `Retry-After` wird ausgewertet und als Wartehinweis angezeigt.
+- **Logout:** löscht alle gespeicherten Tokens auf dem Gerät.
+- **Kamera:** Rückkamera wird bevorzugt. Bei Verweigerung/Fehler gibt es eine verständliche Meldung. Ein gescannter Code wird nicht mehrfach hintereinander verarbeitet.
+- **Playback:** Spotify muss auf einem aktiven Gerät offen sein (Premium erforderlich).
+
+## Sicherheit
+
+- Keine Secrets im Code.
+- Kein Client Secret (PKCE).
+- Keine Tokens in Logs.
+- Keine unnötigen externen Skripte.
+- **Wichtig (Altbestand):** Im Repo-Verzeichnis liegt lokal eine `.env` (nicht getrackt, in `.gitignore`) mit alten Flask-Secrets/Spotify-Client-Secret. Diese Datei nicht teilen/veröffentlichen; das Spotify-Client-Secret im Dashboard rotieren, falls es jemals außerhalb dieses Rechners sichtbar war. Die neue Flutter-App benötigt kein Client Secret.
+
+## Manuelle Testliste (iPad / iPhone, Safari)
+
+- [ ] App über HTTPS (oder lokal) öffnen, als „Zum Home-Bildschirm“ hinzufügen.
+- [ ] Home-Bildschirm-Icon startet die App im Standalone-Modus.
+- [ ] Einstellungen: Client ID + Redirect URI eintragen, speichern.
+- [ ] „Mit Spotify verbinden“ → Spotify-Login/Consent → Redirect zurück → Status „verbunden“.
+- [ ] Scan starten, Kamera-Berechtigung erlauben → QR (Spotify Track/Episode) scannen → Wiedergabe startet.
+- [ ] Während Wiedergabe „Nächstes“ → neuer Scan funktioniert; gleicher Code wird nicht doppelt ausgelöst.
+- [ ] Play/Pause/Stop funktionieren; bei fehlendem aktiven Gerät verständliche Meldung.
+- [ ] App neu starten (komplett schließen/öffnen): Verbindung bleibt (Refresh Token).
+- [ ] Logout: Tokens gelöscht, Verbindung weg, erneuter Login nötig.
+- [ ] Kamera verweigern: verständliche Fehlermeldung.
+- [ ] Create Stack: Playlist-Link eingeben → PDF wird erzeugt/angezeigt.
+- [ ] (Optional) Token-Ablauf simulieren/abwarten: nach 401 Refresh; bei `invalid_grant` Neu-Anmeldung.
+
+## Migration
+
+- Mapping der alten Flask-Funktionen: [`MIGRATION.md`](MIGRATION.md)
